@@ -20,7 +20,7 @@ Outcome = Literal['written', 'current', 'failed']
 def due(mode: Mode, now: datetime, explore_published: bool, explore_every_minutes: int) -> tuple[Section, ...]:
     """Return the sections an invocation publishes.
 
-    ``live`` follows a live-score run and publishes live.json only. ``all`` runs every minute and publishes every
+    ``live`` follows a live-score run and publishes live.json only. ``all`` runs every 30 minutes and publishes every
     section; explore.json only on its interval, or when it was never published.
 
     Args:

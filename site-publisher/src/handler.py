@@ -1,6 +1,6 @@
 """Lambda entry point: builds the site's data files from the stack, the Alpaca account and the model store.
 
-EventBridge Scheduler invokes it every minute with ``{"mode": "all"}``; an EventBridge rule invokes it with
+EventBridge Scheduler invokes it every 30 minutes with ``{"mode": "all"}``; an EventBridge rule invokes it with
 ``{"mode": "live"}`` when a live-score run ends. Lambda runs ``python -m awslambdaric handler.handle`` from ``src/``.
 This module is the composition root: it reads the config and builds every adapter once per cold start.
 """
