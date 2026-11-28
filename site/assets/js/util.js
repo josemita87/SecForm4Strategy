@@ -144,8 +144,8 @@ export async function load(name, badge) {
   }
 }
 
-// Seconds after which a data file the publisher rewrites every minute counts as stale.
-export const STALE_S = 150;
+// Seconds after which a data file the publisher rewrites every 30 minutes counts as stale.
+export const STALE_S = 2400;
 // Chip tone of an Alpaca order status; unlisted statuses are muted.
 export const ORDER_TONE = { filled: 'good', partially_filled: 'good', new: 'warn', accepted: 'warn', pending_new: 'warn', held: 'warn', rejected: 'bad', canceled: 'muted', expired: 'muted' };
 

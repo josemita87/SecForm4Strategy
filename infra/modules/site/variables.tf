@@ -9,7 +9,7 @@ variable "name" {
 }
 
 variable "schedule_enabled" {
-  description = "Publish every minute; off, only finished live-score runs publish."
+  description = "Publish every 30 minutes; off, only finished live-score runs publish."
   type        = bool
 }
 

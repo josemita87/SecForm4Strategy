@@ -110,7 +110,7 @@ data "aws_cloudfront_response_headers_policy" "security" {
 resource "aws_cloudfront_cache_policy" "site" {
   for_each = {
     static = 60 # Static files change only at an apply, which does not invalidate the cache
-    data   = 5  # The publisher rewrites data/ every minute
+    data   = 5  # The publisher rewrites data/ every 30 minutes and after each live-score run
   }
   name        = "${var.name}-site-${each.key}"
   min_ttl     = 0
@@ -318,7 +318,7 @@ resource "aws_iam_role_policy" "scheduler" {
 
 resource "aws_scheduler_schedule" "publish" {
   name                = "${var.name}-site-publish"
-  schedule_expression = "rate(1 minute)"
+  schedule_expression = "cron(0/30 * * * ? *)"
   state               = var.schedule_enabled ? "ENABLED" : "DISABLED"
 
   flexible_time_window {

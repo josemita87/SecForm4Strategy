@@ -260,7 +260,7 @@ export function createLive(root) {
     const age = liveBadge.staleSince(live?.generated_at);
     const fresh = $('#st-fresh');
     fresh.textContent = Number.isFinite(age) ? (age < 2 ? 'just now' : `${dur(age)} ago`) : DASH;
-    fresh.dataset.tone = !Number.isFinite(age) ? '' : age > STALE_S ? 'bad' : age > 75 ? 'warn' : 'good';
+    fresh.dataset.tone = !Number.isFinite(age) ? '' : age > STALE_S ? 'bad' : age > 1860 ? 'warn' : 'good';
     healthBadge.staleSince(health?.generated_at);
   }
 

@@ -108,10 +108,10 @@ The role has the `lakehouse-read`, `models-read` and `read-alpaca-keys` capabili
 
 | Trigger | Input | When |
 | --- | --- | --- |
-| Schedule `secform4strategy-site-publish`, `rate(1 minute)` | `{"mode": "all"}` | Enabled while `switched_on` or `live_enabled` is `true` |
+| Schedule `secform4strategy-site-publish`, `cron(0/30 * * * ? *)` (every 30 minutes, on the hour and half hour) | `{"mode": "all"}` | Enabled while `switched_on` or `live_enabled` is `true` |
 | EventBridge rule `secform4strategy-site-live-score-finished` | `{"mode": "live"}` | A `live-score` run ends as `SUCCEEDED`, `FAILED`, `TIMED_OUT` or `ABORTED` |
 
-A finished `live-score` run therefore reaches `data/live.json` within seconds. `health.json` and `portfolio.json` are at most about a minute old. `model.json` changes only when the model version changes, and `explore.json` every 15 minutes. CloudFront adds up to 5 seconds of cache to each file.
+A finished `live-score` run therefore reaches `data/live.json` within seconds. `health.json` and `portfolio.json` are at most about 30 minutes old, which keeps the CloudWatch `GetMetricData` and S3 request costs to cents a month. `model.json` changes only when the model version changes, and `explore.json` every 15 minutes. CloudFront adds up to 5 seconds of cache to each file.
 
 Both triggers invoke the function asynchronously. Lambda drops an event older than 60 seconds and retries no failed invocation, so a slow publish does not queue more publishes behind it. The next minute's publish replaces a missed one. The function has no reserved concurrency: the account's concurrency limit is 10, and Lambda keeps at least 10 unreserved.
 
@@ -119,11 +119,11 @@ Both triggers invoke the function asynchronously. Lambda drops an event older th
 
 | File | Written | Contents |
 | --- | --- | --- |
-| `data/live.json` | After each `live-score` run, and every minute | The latest 50 `live-score` runs, with their steps, filings, probabilities, probability cutoff and Alpaca orders |
-| `data/health.json` | Every minute | The switches, queue depths, live Lambda metrics, `live-score` outcomes of the last 24 hours, the latest `retrain` run and the model version |
-| `data/portfolio.json` | Every minute | The Alpaca paper account, its equity history, positions and latest 100 orders |
+| `data/live.json` | After each `live-score` run, and every 30 minutes | The latest 50 `live-score` runs, with their steps, filings, probabilities, probability cutoff and Alpaca orders |
+| `data/health.json` | Every 30 minutes | The switches, queue depths, live Lambda metrics, `live-score` outcomes of the last 24 hours, the latest `retrain` run and the model version |
+| `data/portfolio.json` | Every 30 minutes | The Alpaca paper account, its equity history, positions and latest 100 orders |
 | `data/model.json` | When the model version changes | Parameters, probability cutoff, label return, base rate, validation folds, holdout metrics, cutoff results, cumulative return against SPY, feature importance. The rebuild is assumed to finish within a minute; a longer one starts again in each later invocation until one writes the file |
-| `data/explore.json` | Every 15 minutes (`every_minutes` must divide 60); optional | The largest insider sales and the insider clusters of the last 7 days |
+| `data/explore.json` | Every 15 minutes (`every_minutes` must divide 60), so at each 30-minute run; optional | The largest insider sales and the insider clusters of the last 7 days |
 
 Each file has a top-level `generated_at` timestamp. The records in `site-publisher/src/records.py` define the fields.
 

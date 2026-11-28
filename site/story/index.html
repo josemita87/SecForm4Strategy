@@ -1713,7 +1713,7 @@ const P_SITE = ({
     ${edge({ s: 0, d: "M930 286 H1010" })}
     ${label({ s: 1, x: 970, y: 270, a: "middle", t: "OAC", cls: "acc" })}
     ${node({ s: 0, dl: 4, id: "w-s3", x: 1010, y: 250, w: 300, k: "store", i: "s3", t: "Private S3 bucket", sub: "static files + data/*.json" })}
-    ${node({ s: 0, dl: 5, id: "w-pub", x: 1010, y: 520, w: 300, k: "compute", i: "lambda", t: "site-publisher λ", sub: "every minute · after live-score" })}
+    ${node({ s: 0, dl: 5, id: "w-pub", x: 1010, y: 520, w: 300, k: "compute", i: "lambda", t: "site-publisher λ", sub: "every 30 min · after live-score" })}
     ${edge({ s: 0, d: "M1160 520 V322" })}
     ${label({ s: 0, x: 1175, y: 430, t: "writes data/*.json" })}
     ${node({ s: 0, dl: 6, x: 50, y: 470, w: 420, k: "data", i: "table", t: "Lakehouse and models", sub: "read only" })}
@@ -2474,7 +2474,7 @@ section({
       notes: ["Rejected: a public S3 website (HTTP only, public bucket), Cognito, or a password in Terraform.", "Remaining weakness: the publisher uses the same Alpaca keys as inference; it calls only read endpoints, so that isolation relies on code."] },
     { cap: "1 Serve: the browser → CloudFront Function (Basic auth) → distribution → OAC → private S3 bucket.",
       notes: ["HTTPS only, GET and HEAD; data/* cached at most 5 s, static files at most 60 s."] },
-    { cap: "2 Trigger: the Scheduler every minute, and the rule when a <code>live-score</code> run ends.",
+    { cap: "2 Trigger: the Scheduler every 30 minutes, and the rule when a <code>live-score</code> run ends.",
       notes: ["Both invoke the publisher asynchronously; a missed publish is replaced the next minute."] },
     { cap: "3 Publish: the publisher reads, read-only, and writes five JSON files into the site bucket.",
       notes: ["Step Functions, SQS, CloudWatch, Scheduler, the lakehouse, SSM; Alpaca and Yahoo over the internet."] },
