@@ -286,7 +286,9 @@ module "live" {
       timeout   = 180
       environment = merge(local.lakehouse, local.models, {
         ALPACA_BASE_URL = "https://paper-api.alpaca.markets", QTY = "1"
-        SSM_PARAMETERS  = local.alpaca_secrets
+        # Observation mode: below the model's validated cutoff, so the paper account sees more orders (docs/aws.md)
+        PROBABILITY_CUTOFF = "0.65"
+        SSM_PARAMETERS     = local.alpaca_secrets
       })
     }
   }
