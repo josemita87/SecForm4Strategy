@@ -17,7 +17,16 @@ function filingTimes(run, f) {
   return { accepted, stored: t(run.started_at), priced: stepStop(run, STEP.priced), labelled: stepStop(run, STEP.labelled), scored, decided: scored };
 }
 
-const latencyS = (run, f) => (stepStop(run, STEP.scored) - t(f.accepted_at)) / 1000;
+// The poller runs from the 07:55 ET catch-up; a filing accepted before it counts from that poll
+const etClockFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+function pollerStart(at) {
+  const p = Object.fromEntries(etClockFmt.formatToParts(at).map((x) => [x.type, Number(x.value)]));
+  return at - (((p.hour * 60 + p.minute - (7 * 60 + 55)) * 60 + p.second) * 1000 + (at % 1000));
+}
+const latencyS = (run, f) => {
+  const scored = stepStop(run, STEP.scored);
+  return (scored - Math.max(t(f.accepted_at), pollerStart(scored))) / 1000;
+};
 
 const prob = (x, digits = 1) => pct(x, digits, false);
 

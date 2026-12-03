@@ -179,7 +179,7 @@ The account's Lambda concurrency quota was raised from 10 to 1,000 executions on
 | kafka-to-store | `live-transactions`, batches of up to 100, waiting at most 5 s | 2048 MB, 240 s; at most 2 at a time |
 | yahoo-connect | `live-score` | 1024 MB, 120 s; at most 3 at a time; no environment variables and no AWS permissions besides logs |
 | target | `live-score` | 2048 MB, 180 s; at most 1 at a time |
-| inference | `live-score` | 2048 MB, 180 s; `QTY=1`; shorts each row whose probability of a short winner is at least the model's `probability_cutoff` |
+| inference | `live-score` | 2048 MB, 180 s; `QTY=1`; shorts each row whose probability of a short winner is at least `PROBABILITY_CUTOFF=0.65`. This observation mode is below the model's validated `probability_cutoff` of 0.70, so the paper account places more orders. |
 
 Each function runs `<service directory>/.venv/bin/python -m awslambdaric` with the handler `handler.handle`, or `src.handler.handle` for yahoo-connect and target. `awslambdaric` is the Lambda runtime interface client: it receives events from the Lambda service and calls the handler. Each handler sits beside the service's `main.py` and calls the same functions as the batch loop. The functions run outside the VPC, with `HOME=/tmp`, because the image's file system is read-only. Each function writes its logs to `/aws/lambda/secform4strategy-live-<service>`, kept 14 days.
 
