@@ -37,7 +37,8 @@ class IcebergFeatureStore:
     table is created by its first push and its schema is fixed then: later pushes
     are aligned to it (absent columns become null) and a new column needs a new
     feature-group version. Pushes upsert by ``primary_key``, replacing whole rows;
-    within one push the last row per key wins. Keys are one column: pyiceberg 0.12's upsert
+    within one push the last row per key wins. Appends add rows without reading the table, so a key
+    appended twice is stored twice. Keys are one column: pyiceberg 0.12's upsert
     crashes the process on a composite key, so a composite identity is joined into one string.
     A push that loses a commit race reloads the table and upserts again. Before its first write to a
     table, the store sets the spec's ``properties`` and turns off pyiceberg's own commit retry, which
@@ -126,6 +127,21 @@ class IcebergFeatureStore:
         incoming = _to_iceberg_types(data.drop_duplicates(subset=keys, keep='last'))
         return with_backoff(lambda: self._upsert_once(reference, incoming, keys))
 
+    def append(self, reference: str, data: pd.DataFrame) -> None:
+        """Append a DataFrame to the referenced feature group without matching existing keys, skipping empties.
+
+        Within ``data`` the last row per primary key wins. The append reads no data files, so its cost does not
+        grow with the table.
+
+        Args:
+            reference: A key into the catalog given at construction.
+            data: The rows to append.
+        """
+        if data.empty:
+            return
+        incoming = _to_iceberg_types(data.drop_duplicates(subset=list(self._specs[reference].primary_key), keep='last'))
+        with_backoff(lambda: self._append_once(reference, incoming))
+
     def replace(self, reference: str, data: pd.DataFrame, where: Filters) -> None:
         """Delete the rows ``where`` selects and append ``data`` in their place, in one commit; skips empties.
 
@@ -163,6 +179,22 @@ class IcebergFeatureStore:
             with table.transaction() as transaction:
                 transaction.set_properties(missing)
         return table
+
+    def _append_once(self, reference: str, incoming: pa.Table) -> None:
+        """Load (or create) the table at its latest snapshot and append to it once.
+
+        Args:
+            reference: A key into the catalog given at construction.
+            incoming: The rows, deduplicated by key, with Iceberg's column types.
+
+        Raises:
+            RetryableError: Another writer committed first; the next attempt reloads the table.
+        """
+        try:
+            table = self._writable(reference, incoming.schema)
+            table.append(_aligned(incoming, table, self._identifier(reference)))
+        except (CommitFailedException, ValidationException) as error:
+            raise RetryableError(f'Append to {self._identifier(reference)}: {error}') from error
 
     def _replace_once(self, reference: str, incoming: pa.Table, row_filter: BooleanExpression) -> None:
         """Load the table at its latest snapshot and replace the rows ``row_filter`` selects once.

@@ -1,4 +1,4 @@
-"""Scored rows as ``Prediction`` records, upserted into the ``predictions`` feature group after the orders."""
+"""Scored rows as ``Prediction`` records, appended to the ``predictions`` feature group after the orders."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime
@@ -56,16 +56,17 @@ def prediction_records(
 
 
 def write_predictions(store: FeatureStore, records: Sequence[Prediction]) -> None:
-    """Upsert the records into the ``predictions`` feature group; none writes nothing.
+    """Append the records to the ``predictions`` feature group; none writes nothing.
 
-    The nullable text columns are typed as strings, so a first push whose values are all None still creates them
-    as strings.
+    The append matches no stored keys, so its time does not grow with the table. A rerun therefore adds a second
+    record per key, and readers take the latest ``scored_at`` per key. The nullable text columns are typed as
+    strings, so a first append whose values are all None still creates them as strings.
 
     Args:
         store: The feature store.
         records: The predictions.
     """
-    store.push(
+    store.append(
         FeatureGroup.PREDICTIONS,
         pd.DataFrame([record.model_dump() for record in records]).astype(
             dict.fromkeys((Col.RUN_ID, Col.CLIENT_ORDER_ID, Col.ORDER_OUTCOME), 'string')

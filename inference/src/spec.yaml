@@ -9,7 +9,7 @@ feature_groups:
   rt4:
     primary_key: [key]
     event_time: accepted_at
-  # One row per scored BIR4 row, model version and source (docs/aws.md#predictions)
+  # One record per scoring of a BIR4 row; the latest scored_at per key is current (docs/aws.md#predictions)
   predictions:
     primary_key: [key]  # <source>|<model version>|<row key>
     event_time: scored_at

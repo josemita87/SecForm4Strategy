@@ -7,8 +7,8 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, computed_field
 class Prediction(BaseModel):
     """One BIR4 row scored by one model version on one path, with the order it led to.
 
-    ``key`` is unique per source, model version and row, so a rerun replaces its record and a new model
-    adds one. A short's client order id is its row key, so the Alpaca order joins on it.
+    ``key`` is the same for every scoring of a row by one model on one source; the record with the latest
+    ``scored_at`` per key is the current one. A short's client order id is its row key, so the Alpaca order joins on it.
     """
 
     model_config = ConfigDict(frozen=True, use_enum_values=True)

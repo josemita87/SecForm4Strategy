@@ -1,4 +1,4 @@
-"""Each scored row becomes one prediction record, upserted after the orders under a key a rerun reuses.
+"""Each scored row becomes one prediction record, appended after the orders under a key a rerun reuses.
 
 A new model adds records beside the old ones; a write whose commit retries run out raises ``RetryableError``, so the
 run is retried and its placed orders are not repeated.
@@ -64,16 +64,18 @@ class TestRecords:
 
 
 class TestWrite:
-    """Reruns replace their records, a new model adds its own, and a write that keeps conflicting is retried later."""
+    """Reruns add newer records, a new model adds its own, and a write that keeps conflicting is retried later."""
 
-    def test_a_rerun_replaces_its_records(self) -> None:
+    def test_a_rerun_adds_newer_records_under_the_same_keys(self) -> None:
         store = FakeFeatureStore()
         write_predictions(store, prediction_records(SCORED, MODEL, OUTCOMES, LIVE))
         retry = {'BBB@2026-11-23T14:30Z': OrderOutcome.PLACED_BEFORE}
-        write_predictions(store, prediction_records(SCORED, MODEL, retry, LIVE._replace(run_id='request-2')))
+        later = LIVE._replace(scored_at=datetime(2026, 11, 23, 14, 7, tzinfo=UTC), run_id='request-2')
+        write_predictions(store, prediction_records(SCORED, MODEL, retry, later))
         table = store.read('predictions')
-        assert (len(table), set(table['run_id']), table['order_outcome'].dropna().tolist()) == (
-            2,
+        latest = table.sort_values('scored_at').drop_duplicates('key', keep='last')
+        assert (len(table), set(latest['run_id']), latest['order_outcome'].dropna().tolist()) == (
+            4,
             {'request-2'},
             ['placed_before'],
         )
@@ -90,7 +92,7 @@ class TestWrite:
     def test_no_records_write_nothing(self) -> None:
         store = FakeFeatureStore()
         write_predictions(store, ())
-        assert store.pushes == []
+        assert store.appends == []
 
     def test_a_write_out_of_commit_retries_is_retryable(self) -> None:
         store = FakeFeatureStore(conflicts=1)

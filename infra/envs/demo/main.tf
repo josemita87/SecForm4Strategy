@@ -30,7 +30,7 @@ module "storage" {
   alert_email        = var.alert_email
   vacuumed_tables    = ["bi4_v1", "bir4_v1", "bt4_v1", "p_v1", "rt4_v1", "predictions_v1"]
   # A compacted table must exist at apply; p_v1 joins once its target file size is set (docs/aws.md#iceberg-maintenance)
-  compacted_tables = ["bi4_v1", "bir4_v1"]
+  compacted_tables = ["bi4_v1", "bir4_v1", "predictions_v1"]
   services = [
     "master-index", "scraper", "kafka-to-store",
     "yahoo-connect", "target", "training", "inference", "site-publisher"

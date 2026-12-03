@@ -64,7 +64,7 @@ def is_many(value: object) -> TypeGuard[Iterable[object]]:
 
 
 class FeatureStore(Protocol):
-    """Versioned tables of features, read and upserted by reference."""
+    """Versioned tables of features, read, upserted and appended to by reference."""
 
     def read(self, reference: str, where: Filters | None = None, columns: Iterable[str] | None = None) -> pd.DataFrame:
         """Read the referenced table, optionally filtered and with only ``columns``."""
@@ -72,6 +72,10 @@ class FeatureStore(Protocol):
 
     def push(self, reference: str, data: pd.DataFrame) -> object:
         """Upsert ``data`` into the referenced table."""
+        ...
+
+    def append(self, reference: str, data: pd.DataFrame) -> None:
+        """Append ``data`` to the referenced table without matching existing keys."""
         ...
 
     def replace(self, reference: str, data: pd.DataFrame, where: Filters) -> None:
