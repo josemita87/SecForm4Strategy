@@ -189,7 +189,20 @@ Each `live-score` step is retried twice on `States.TaskFailed`, after 5 and 10 s
 
 #### Predictions
 
-After the orders, the inference service upserts one record per scored row into the Iceberg table `predictions_v1` (feature group `predictions`). The batch inference task writes the same records with `source = 'batch'` when it reads the feature store. The table has one key column, `key`, with the value `<source>|<model version>|<row key>`, for example `live|20261122T224917Z|TGT@2026-11-23T14:30Z`. A retry and a later run that scores the same row with the same model therefore replace the record. A new model adds a record beside the old one.
+After the orders, the inference service appends one record per scored row to the Iceberg table `predictions_v1` (feature group `predictions`). The batch inference task writes the same records with `source = 'batch'` when it reads the feature store. The table has one key column, `key`, with the value `<source>|<model version>|<row key>`, for example `live|20261122T224917Z|TGT@2026-11-23T14:30Z`. A new model writes records under new keys. A retry and a later run that scores the same row with the same model append another record with the same key. The record with the latest `scored_at` per key is the current one.
+
+`IcebergFeatureStore.append` reads no data files, so the time of a write does not grow with the table. An upsert would match the incoming keys against the stored rows, and the keys of every run span every data file, so each attempt would read the whole table.
+
+Readers keep the latest record per key. In Athena:
+
+```sql
+SELECT *
+FROM (
+  SELECT *, row_number() OVER (PARTITION BY key ORDER BY scored_at DESC) AS n
+  FROM predictions_v1
+)
+WHERE n = 1;
+```
 
 | Column | Value |
 | --- | --- |
@@ -205,11 +218,11 @@ After the orders, the inference service upserts one record per scored row into t
 
 The Alpaca order id is not stored. The client order id is unique in the account, and the Alpaca order list carries it, so readers join on it.
 
-The write runs after the orders, also when some orders are left for a retry. If the write fails, the step fails and Step Functions retries it. The retry places no order twice, because Alpaca rejects a repeated client order id, and it overwrites the records.
+The write runs after the orders, also when some orders are left for a retry. If the write fails, the step fails and Step Functions retries it. The retry places no order twice, because Alpaca rejects a repeated client order id. It appends newer records for the same keys.
 
-Several `live-score` runs can write the table at once, because the inference Lambda has no reserved concurrency. A reserved concurrency of 1 would make each run wait for the previous run's orders, and that delay is on the trading path. Instead, the writes rely on Iceberg's optimistic concurrency: the commit that loses a race fails, and `IcebergFeatureStore.push` reloads the table and upserts again, up to 4 times. The store sets `commit.retry.num-retries` to 0 on every table before its first write, including tables created earlier. pyiceberg's own commit retry appends the rows again without matching them against the rival commit, so two runs that upsert the same key would store it twice.
+Several `live-score` runs can write the table at once, because the inference Lambda has no reserved concurrency. A reserved concurrency of 1 would make each run wait for the previous run's orders, and that delay is on the trading path. Instead, the writes rely on Iceberg's optimistic concurrency: the commit that loses a race fails, and `IcebergFeatureStore.append` reloads the table and appends again, up to 4 times. A lost commit wrote nothing, so the retry stores each row once.
 
-The table is not partitioned. It grows by a few rows per run, so day partitions would hold only tiny files. Each upsert adds a snapshot and small files, so the table needs the same compaction and snapshot expiry as the other tables.
+The table is not partitioned. It grows by a few rows per run, so day partitions would hold only tiny files. Each append adds a snapshot and a small file. The table is in `compacted_tables` and `vacuumed_tables` ([Iceberg maintenance](#iceberg-maintenance)).
 
 #### Measuring live performance
 
@@ -502,7 +515,7 @@ Two mechanisms maintain the tables:
 | Mechanism | Tables | What it does |
 | --- | --- | --- |
 | Athena `VACUUM`, started by the EventBridge Scheduler schedule `secform4strategy-vacuum-<table>` at 03:00 New York time every day | `vacuumed_tables`: every table, `predictions_v1` included | Expires snapshots older than 5 days, keeping at least 1. Deletes the data and metadata files that only expired snapshots used. Keeps the 100 newest metadata files. Deletes orphan files older than 5 days: files under the table location that no snapshot uses, for example from a failed commit. |
-| Glue table optimizer `compaction`, strategy `binpack` | `compacted_tables`: `bi4_v1`, `bir4_v1` | Starts when a table holds 500 files smaller than 75% of its `write.target-file-size-bytes`. Rewrites them into files of about that size. |
+| Glue table optimizer `compaction`, strategy `binpack` | `compacted_tables`: `bi4_v1`, `bir4_v1`, `predictions_v1` | Starts when a table holds 500 files smaller than 75% of its `write.target-file-size-bytes`. Rewrites them into files of about that size. |
 
 Each schedule calls the Athena API `StartQueryExecution` directly, with no Lambda function, in the workgroup `secform4strategy`. The role `secform4strategy-vacuum` gives the query its Glue and S3 permissions. A failed `VACUUM`, for example on a table that does not exist yet, fails only that query, and the next night runs it again. The schedules and the compaction run whatever the switches are. No code reads an older snapshot, so expiry removes nothing the services use. The `VACUUM` settings are the Athena defaults; the table properties `vacuum_max_snapshot_age_seconds`, `vacuum_min_snapshots_to_keep` and `vacuum_max_metadata_files_to_keep` change them.
 
@@ -522,14 +535,14 @@ To compact `P`:
 
 ### Commits that race
 
-A maintenance commit and a service commit can race. An Iceberg commit is atomic, so the commit that loses changes nothing. `IcebergFeatureStore` turns a lost commit (`CommitFailedException`) and a failed concurrency check (`ValidationException`) into `RetryableError`. `with_backoff` then reloads the table and repeats the whole upsert or replace, at most 4 times. After that, the `live-score` step retry or the SQS redelivery runs it again. `commit.retry.num-retries = 0` turns off pyiceberg's own commit retry. That retry appends the rows of an upsert again without matching their keys, so two racing upserts of one new key would store it twice. Glue compaction fails its commit when a service has rewritten a file that the compaction also rewrote, and tries again later. Glue suspends the optimizer after 4 failed runs in a row.
+A maintenance commit and a service commit can race. An Iceberg commit is atomic, so the commit that loses changes nothing. `IcebergFeatureStore` turns a lost commit (`CommitFailedException`) and a failed concurrency check (`ValidationException`) into `RetryableError`. `with_backoff` then reloads the table and repeats the whole upsert, append or replace, at most 4 times. After that, the `live-score` step retry or the SQS redelivery runs it again. `commit.retry.num-retries = 0` turns off pyiceberg's own commit retry. That retry appends the rows of an upsert again without matching their keys, so two racing upserts of one new key would store it twice. Glue compaction fails its commit when a service has rewritten a file that the compaction also rewrote, and tries again later. Glue suspends the optimizer after 4 failed runs in a row.
 
 ### Maintenance cost
 
 | Item | Price | Runs per month | Estimate per month |
 | --- | --- | --- | --- |
 | `VACUUM` | $5 per TB scanned, at least 10 MB per query | 6 tables × 30 nights = 180 | Under $0.01, plus S3 list and get requests of a few cents at most |
-| Glue compaction | $0.44 per DPU-hour, billed per second, at least 1 minute per run | About 10 per table: 20 now, 30 with `P` | $0.30 to $0.90 now, $0.45 to $1.30 with `P` |
+| Glue compaction | $0.44 per DPU-hour, billed per second, at least 1 minute per run | About 10 per table: 30 now, 40 with `P` | $0.45 to $1.30 now, $0.60 to $1.75 with `P` |
 | First compaction of `P` | | Once | About $0.07 |
 
 AWS does not publish how many DPUs an optimizer run uses. The estimate assumes 2 DPUs, as in the AWS pricing example, and 1 to 3 minutes per run, which gives $0.015 to $0.044 per run. `ListTableOptimizerRuns` reports the real DPU-hours of each run.

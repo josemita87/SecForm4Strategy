@@ -17,13 +17,14 @@ if TYPE_CHECKING:
 
 @dataclass
 class FakeFeatureStore:
-    """Tables as DataFrames by reference, upserted by one key column as the Iceberg store does.
+    """Tables as DataFrames by reference, upserted by one key column or appended to, as the Iceberg store does.
 
     Attributes:
         tables: The rows of each reference.
         key: The key column every table upserts by.
-        conflicts: How many more pushes fail with ``RetryableError``, as a store whose commit retries ran out.
+        conflicts: How many more pushes and appends fail with ``RetryableError``, as when commit retries run out.
         pushes: Every push that landed, as (reference, rows).
+        appends: Every append that landed, as (reference, rows).
         replaces: Every ``replace`` that landed, as (reference, where).
     """
 
@@ -31,6 +32,7 @@ class FakeFeatureStore:
     key: str = 'key'
     conflicts: int = 0
     pushes: list[tuple[str, pd.DataFrame]] = field(default_factory=list)
+    appends: list[tuple[str, pd.DataFrame]] = field(default_factory=list)
     replaces: list[tuple[str, Filters]] = field(default_factory=list)
 
     def _selected(self, reference: str, where: Filters) -> pd.Series:
@@ -62,6 +64,18 @@ class FakeFeatureStore:
             [old[~old[self.key].isin(data[self.key])], data.drop_duplicates(self.key, keep='last')], ignore_index=True
         )
         return len(data)
+
+    def append(self, reference: str, data: pd.DataFrame) -> None:
+        """Append the rows, the last row per key within ``data`` winning; keys already stored are kept twice."""
+        if data.empty:
+            return
+        if self.conflicts:
+            self.conflicts -= 1
+            raise RetryableError(f'Append to {reference}: commit conflict')
+        self.appends.append((reference, data))
+        self.tables[reference] = pd.concat(
+            [self.tables.get(reference, data.iloc[:0]), data.drop_duplicates(self.key, keep='last')], ignore_index=True
+        )
 
     def replace(self, reference: str, data: pd.DataFrame, where: Filters) -> None:
         """Delete the selected rows and append ``data`` in their place; skips empties."""

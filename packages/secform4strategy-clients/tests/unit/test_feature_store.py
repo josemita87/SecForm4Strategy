@@ -1,10 +1,11 @@
 """Rows come from an Iceberg table, filtered by key or by event time and narrowed to some columns.
 
 A push that loses a commit race to another writer upserts again on the new snapshot: both writes are kept, and a key
-both wrote is kept once.
+both wrote is kept once. An append adds rows without matching stored keys, and one that loses a race appends again.
 
 Under test:
     packages/secform4strategy-clients/src/secform4strategy_clients/feature_store.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/fakes/feature_store.py
 """
 
 from collections.abc import Callable
@@ -16,8 +17,10 @@ import pandas as pd
 import pyarrow as pa
 import pytest
 from pyiceberg.catalog.sql import SqlCatalog
+from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
 from secform4strategy_clients.feature_groups import FeatureGroupSpec
 from secform4strategy_clients.feature_store import IcebergFeatureStore
+from secform4strategy_clients.ports import RetryableError
 
 if TYPE_CHECKING:
     from pyiceberg.schema import Schema
@@ -115,6 +118,61 @@ class TestPushConflict:
         catalog.rival = lambda: store.push('sales', sales('same').assign(value=2.0))
         store.push('sales', sales('same').assign(value=3.0))
         assert store.read('sales', where={'key': 'same'})['value'].tolist() == [3.0]
+
+
+class TestAppend:
+    """An append adds the rows beside the stored ones, the last row per key within one append winning."""
+
+    def test_a_key_appended_twice_is_stored_twice(self, store: IcebergFeatureStore) -> None:
+        store.append('sales', sales('a', 'b'))
+        store.append('sales', sales('a').assign(value=2.0))
+        rows = store.read('sales', columns=('key', 'value')).sort_values(['key', 'value'])
+        assert rows.to_dict('list') == {'key': ['a', 'a', 'b'], 'value': [1.0, 2.0, 1.0]}
+
+    def test_the_last_row_per_key_in_one_append_wins(self, store: IcebergFeatureStore) -> None:
+        store.append('sales', pd.concat([sales('a'), sales('a').assign(value=2.0)]))
+        assert store.read('sales')['value'].tolist() == [2.0]
+
+    def test_empty_rows_create_no_table(self, store: IcebergFeatureStore) -> None:
+        store.append('sales', sales())
+        assert not store.catalog.table_exists('features.sales_v1')
+
+    def test_an_append_that_loses_the_race_appends_again(
+        self, store: IcebergFeatureStore, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        store.append('sales', sales('seed'))
+        catalog = store.catalog
+        assert isinstance(catalog, RacingCatalog)
+        catalog.rival = lambda: store.append('sales', sales('rival'))
+        store.append('sales', sales('mine'))
+        assert sorted(store.read('sales')['key']) == ['mine', 'rival', 'seed']
+        assert 'Attempt 1 of 4 failed' in caplog.text
+
+
+class TestFakeAppend:
+    """The fake appends as Iceberg does, and fails while conflicts remain."""
+
+    def test_a_key_appended_twice_is_stored_twice(self) -> None:
+        store = FakeFeatureStore()
+        store.append('sales', pd.concat([sales('a'), sales('a').assign(value=2.0)]))
+        store.append('sales', sales('a', 'b').assign(value=3.0))
+        rows = store.read('sales', columns=('key', 'value'))
+        assert (rows.to_dict('list'), len(store.appends)) == (
+            {'key': ['a', 'a', 'b'], 'value': [2.0, 3.0, 3.0]},
+            2,
+        )
+
+    def test_empty_rows_append_nothing(self) -> None:
+        store = FakeFeatureStore()
+        store.append('sales', sales())
+        assert (store.appends, store.tables) == ([], {})
+
+    def test_an_append_fails_while_conflicts_remain(self) -> None:
+        store = FakeFeatureStore(conflicts=1)
+        with pytest.raises(RetryableError, match='commit conflict'):
+            store.append('sales', sales('a'))
+        store.append('sales', sales('a'))
+        assert store.read('sales')['key'].tolist() == ['a']
 
 
 class TestReplace:

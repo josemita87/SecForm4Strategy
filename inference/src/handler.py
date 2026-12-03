@@ -3,7 +3,7 @@
 The live-score state machine invokes it with ``{"tickers": [...]}``, after target has built their
 BIR4 rows. The image is the same as the batch task's; Lambda runs ``python -m awslambdaric
 handler.handle`` from ``src/``. The model is loaded on every invocation, so a weekly retrain
-takes effect at once. Every scored row is upserted into the ``predictions`` feature group after the orders.
+takes effect at once. Every scored row is appended to the ``predictions`` feature group after the orders.
 """
 
 import logging
@@ -56,8 +56,8 @@ def handle(event: Mapping[str, Any], context: LambdaContext) -> dict[str, object
     A row is fresh when its latest filing was accepted within ``MAX_SIGNAL_AGE_MINUTES`` of now, or of
     the last close while the market is closed (Alpaca's calendar), so filings disclosed overnight trade
     at the open. The event carries tickers, and their older rows must not trade late. Orders carry their
-    row key as client order id, so a retry never doubles one. The predictions are upserted after the orders,
-    also when some orders are left for a retry, so the retry replaces their records.
+    row key as client order id, so a retry never doubles one. The predictions are appended after the orders,
+    also when some orders are left for a retry; the retry appends newer records for the same keys.
 
     Args:
         event: ``{"tickers": [...]}``.
