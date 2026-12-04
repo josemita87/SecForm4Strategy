@@ -2,7 +2,8 @@
 import { DASH, ORDER_TONE, Poller, ago, anchorClock, badge, esc, etStamp, isNum, load, money, num, pct, t } from './util.js';
 import { alpha, baseLayout, plot, tokens } from './charts.js';
 
-const tone = (x) => (!isNum(x) || x === 0 ? '' : x > 0 ? 'pos' : 'neg');
+const CLOSE_PREFIX = 'close|';
+const tone = (x) =>(!isNum(x) || x === 0 ? '' : x > 0 ? 'pos' : 'neg');
 
 export function createPortfolio(root) {
   const $ = (sel) => root.querySelector(sel);
@@ -58,19 +59,23 @@ export function createPortfolio(root) {
       <td class="num">${esc(money(p.market_value))}</td>
       <td class="num ${tone(p.unrealized_pl)}">${esc(money(p.unrealized_pl, { sign: true }))}</td>
       <td class="num ${tone(p.unrealized_plpc)}">${esc(pct(p.unrealized_plpc, 2))}</td></tr>`).join('')
-      || '<tr><td colspan="8" class="empty">No open positions. Shorts appear here once Alpaca fills them.</td></tr>';
+      || '<tr><td colspan="8" class="empty">No open positions. Shorts appear here once Alpaca fills them, until they are bought back at the close 30 days later.</td></tr>';
   }
 
   function renderOrders() {
     const rows = (data.orders ?? []).filter(Boolean);
     $('#pf-orders').innerHTML = rows.map((o) => {
-      const linked = o.client_order_id && liveKeys.has(o.client_order_id);
-      const link = linked ? `<a class="filing-link" href="#/live/${encodeURIComponent(o.client_order_id)}">View filing &rarr;</a>`
+      // A closing order's id is close|<row key>: it buys back the short placed under that key
+      const closing = String(o.client_order_id ?? '').startsWith(CLOSE_PREFIX);
+      const key = closing ? o.client_order_id.slice(CLOSE_PREFIX.length) : o.client_order_id;
+      const linked = key && liveKeys.has(key);
+      const link = linked ? `<a class="filing-link" href="#/live/${encodeURIComponent(key)}">View filing &rarr;</a>`
         : `<span class="muted" title="${esc(o.client_order_id ?? '')}">${o.client_order_id ? 'outside live window' : DASH}</span>`;
+      const side = closing ? (o.side === 'buy' ? 'Buy to close' : 'Sell to close') : o.side === 'sell' ? 'Sell short' : o.side ?? DASH;
       return `<tr>
         <td>${esc(etStamp(o.submitted_at))}</td>
         <th scope="row"><span class="sym">${esc(o.symbol ?? DASH)}</span></th>
-        <td>${esc(o.side === 'sell' ? 'Sell short' : o.side ?? DASH)}</td>
+        <td>${esc(side)}</td>
         <td class="num">${esc(num(o.qty))}</td>
         <td><span class="chip ${ORDER_TONE[o.status] ?? 'muted'}">${esc(String(o.status ?? DASH).replace(/_/g, ' '))}</span></td>
         <td class="num">${esc(money(o.filled_avg_price))}</td>

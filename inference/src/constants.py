@@ -42,7 +42,7 @@ class Source(StrEnum):
 
 
 class OrderOutcome(StrEnum):
-    """What placing a short order did."""
+    """What placing an order did."""
 
     SUBMITTED = 'submitted'
     PLACED_BEFORE = 'placed_before'
@@ -51,3 +51,26 @@ class OrderOutcome(StrEnum):
     REJECTED = 'rejected'
     #: Failed transiently and left for a rerun
     FAILED = 'failed'
+
+
+class CloseSkip(StrEnum):
+    """Why the closer placed no closing order for a lot."""
+
+    NOT_DUE = 'not_due'
+    #: A closing order was placed for the lot before
+    CLOSING = 'closing'
+    #: No open position in the symbol
+    NO_POSITION = 'no_position'
+    #: The position is on the side a closing order would take
+    WRONG_SIDE = 'wrong_side'
+    #: The position holds no shares beyond the older due lots and the pending closing orders
+    CAPPED = 'capped'
+
+
+class OrderStatus(StrEnum):
+    """The Alpaca order statuses the closer tells apart; every other status is still working."""
+
+    FILLED = 'filled'
+    CANCELED = 'canceled'
+    EXPIRED = 'expired'
+    REJECTED = 'rejected'

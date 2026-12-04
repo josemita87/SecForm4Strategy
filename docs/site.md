@@ -6,7 +6,7 @@ The site is a password-protected study website about the project. It has five pa
 | --- | --- |
 | Story | The presentation deck: the idea, the data, the model and the results |
 | Live | The latest `live-score` runs, their filings, each filing's probability of a short winner against the cutoff, and the orders |
-| Portfolio | The Alpaca paper account: equity, positions and orders |
+| Portfolio | The Alpaca paper account: equity, open positions and orders. A closing order (`close\|<row key>`) shows as "Buy to close" and links to the filing of the short it closes |
 | Model | The current classifier: parameters, probability cutoff, fold and holdout average precision (AP) against the base rate, ROC-AUC, median return of the shorts, cutoff results and feature importance |
 | Explore | The largest insider sales and the clusters of insider sales of the last 7 days |
 

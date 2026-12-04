@@ -23,7 +23,7 @@ resource "aws_cloudwatch_log_group" "function" {
 
 data "aws_ecr_image" "latest" {
   for_each        = var.functions
-  repository_name = "${var.name}/${each.key}"
+  repository_name = "${var.name}/${coalesce(each.value.image, each.key)}"
   most_recent     = true
 }
 
@@ -90,7 +90,7 @@ resource "aws_iam_role" "scheduler" {
 data "aws_iam_policy_document" "invoke_poller" {
   statement {
     actions   = ["lambda:InvokeFunction"]
-    resources = [aws_lambda_function.service[var.poller].arn]
+    resources = [aws_lambda_function.service[var.poller].arn, aws_lambda_function.service[var.close_schedule.function].arn]
   }
 }
 
@@ -138,6 +138,29 @@ resource "aws_scheduler_schedule" "catch_up" {
     input    = jsonencode({ num_pages = var.poll_schedule.catch_up_pages })
 
     # Lambda's asynchronous retries rerun a failed catch-up; the scheduler adds none
+    retry_policy {
+      maximum_retry_attempts = 0
+    }
+  }
+}
+
+# Buys back the shorts held for the label's holding period with market-on-close orders, hours before Alpaca's cutoff
+resource "aws_scheduler_schedule" "close" {
+  name                         = "${var.name}-live-close-positions"
+  schedule_expression          = var.close_schedule.cron
+  schedule_expression_timezone = "America/New_York"
+  state                        = var.schedule_enabled ? "ENABLED" : "DISABLED"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_lambda_function.service[var.close_schedule.function].arn
+    role_arn = aws_iam_role.scheduler.arn
+    input    = jsonencode({})
+
+    # Lambda's asynchronous retries rerun a failed close; the scheduler adds none
     retry_policy {
       maximum_retry_attempts = 0
     }

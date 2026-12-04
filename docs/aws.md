@@ -166,7 +166,9 @@ The live path runs the batch services as Lambda functions, on the same images, s
 
 A second schedule, `secform4strategy-live-catch-up`, invokes master-index at 07:55 ET, Monday to Friday, with `{"num_pages": 20}`. That poll reads 20 feed pages of 100 entries. The feed lists each filing once per filer, so 20 pages hold about 1,000 filings. Most Form 4s that arrive after the 15:59 poll are accepted from 16:00 to 22:00 ET, and some from 06:00 to 09:00 ET. The catch-up sends the new ones before the open, so inference places their orders for the open. It normally ends before the 08:00 poll starts. If the two overlap, a filing can be sent twice, and the downstream upserts and client order ids absorb the repeat. The `poll_schedule` variable of the `live` module holds both cron expressions, in `America/New_York` time, and the page count.
 
-Both schedules are enabled while `live_enabled` is `true`, independently of `switched_on`: the live chain runs outside the VPC and needs no NAT gateway.
+A third schedule, `secform4strategy-live-close-positions`, invokes `secform4strategy-live-close-positions` at 09:00 ET, Monday to Friday. It closes the shorts, as [Closing positions](#closing-positions) describes.
+
+The three schedules are enabled while `live_enabled` is `true`, independently of `switched_on`: the live chain runs outside the VPC and needs no NAT gateway.
 
 The Pipe starts `live-score` with `invocation_type = "FIRE_AND_FORGET"`, so it deletes the `live-tickers` messages once the run starts. A run that fails after its retries loses its tickers, and no dead-letter queue holds them. `REQUEST_RESPONSE` does not work with Standard workflows, and `live-score` is a Standard workflow because the site publisher reads its execution history.
 
@@ -180,12 +182,30 @@ The account's Lambda concurrency quota was raised from 10 to 1,000 executions on
 | yahoo-connect | `live-score` | 1024 MB, 120 s; at most 3 at a time; no environment variables and no AWS permissions besides logs |
 | target | `live-score` | 2048 MB, 180 s; at most 1 at a time |
 | inference | `live-score` | 2048 MB, 180 s; `QTY=1`; shorts each row whose probability of a short winner is at least `PROBABILITY_CUTOFF=0.65`. This observation mode is below the model's validated `probability_cutoff` of 0.70, so the paper account places more orders. |
+| close-positions | Schedule: 09:00 ET on weekdays | 512 MB, 60 s; the inference image with the handler `close_handler.handle`; `HOLDING_DAYS=30` (default) |
 
-Each function runs `<service directory>/.venv/bin/python -m awslambdaric` with the handler `handler.handle`, or `src.handler.handle` for yahoo-connect and target. `awslambdaric` is the Lambda runtime interface client: it receives events from the Lambda service and calls the handler. Each handler sits beside the service's `main.py` and calls the same functions as the batch loop. The functions run outside the VPC, with `HOME=/tmp`, because the image's file system is read-only. Each function writes its logs to `/aws/lambda/secform4strategy-live-<service>`, kept 14 days.
+Each function runs `<service directory>/.venv/bin/python -m awslambdaric` with the handler `handler.handle`, or `src.handler.handle` for yahoo-connect and target, or `close_handler.handle` for close-positions. `awslambdaric` is the Lambda runtime interface client: it receives events from the Lambda service and calls the handler. Each handler sits beside the service's `main.py` and calls the same functions as the batch loop. The functions run outside the VPC, with `HOME=/tmp`, because the image's file system is read-only. Each function writes its logs to `/aws/lambda/secform4strategy-live-<service>`, kept 14 days.
 
 The SQS triggers report partial batch failures. A handler returns the messages it did not finish in `batchItemFailures`, and SQS delivers only those again, after the 300-second visibility timeout.
 
 Each `live-score` step is retried twice on `States.TaskFailed`, after 5 and 10 seconds. The inference service raises `RetryableError` when an order is left unplaced, so the step runs again. Each order carries the row key as `client_order_id`, so Alpaca rejects a duplicate. The inference service loads the latest model at each invocation, so a new weekly model takes effect immediately. It trades only fresh rows. In a session, a row is fresh when its latest filing was accepted within `MAX_SIGNAL_AGE_MINUTES` (default 60). Outside a session, and in its first 60 minutes, the 60 minutes count back from the last close, so every filing accepted since the close stays fresh until an hour after the open, even when the morning queue runs late. The inference service reads the sessions from Alpaca's market calendar, which includes holidays and early closes. The event carries tickers, so this rule keeps a ticker's older rows from trading late, for example after a retrain. In the session an order fills at once; outside it, Alpaca queues it for the open.
+
+#### Closing positions
+
+The close-positions function buys back each filled short with a market-on-close order. The training label exits at the first close on or after the entry day plus `DELTA_PERIOD` (30) calendar days, and the closer follows the same rule:
+
+1. If Alpaca's market calendar has no session today (New York date), the closer places nothing.
+2. It reads the account's orders submitted in the last `CLOSE_LOOKBACK_DAYS` (default 60), up to 500. A lot is a filled order on the strategy's side (`SIDE`, default `sell`) whose client order id is a row key, `<symbol>@...`.
+3. A lot is due when today is on or after its fill date (New York) plus `HOLDING_DAYS` (default 30). A due date on a weekend or holiday rolls to the next session. A missed run catches up on the next session.
+4. For each due lot, the closer places a market order with `time_in_force = cls` on the opposite side, for the lot's quantity. Its client order id is `close|<row key>`.
+
+The closer skips a lot that already has a `close|<row key>` order. Alpaca accepts each client order id once, so a rerun places no order twice. A closing order that ended `canceled`, `expired` or `rejected` cannot be placed again under the same id: the closer logs an error, and the position must be closed by hand.
+
+Per symbol, the closer never closes more shares than the open position holds on the strategy's side. It subtracts the closing orders that are still working, then fills the due lots oldest first; a lot beyond the position is skipped as `capped`. A symbol without a position, or with a position on the other side, is skipped. A position closed by hand is therefore never turned into a position on the other side. The closer reads no position that no lot explains.
+
+The closer handles order errors like the inference service. An `UntradableError` or `PermanentError` is logged and the lot is dropped for the day. A `RetryableError` makes the handler raise after the other lots are placed, so Lambda's two asynchronous retries run it again. A lot that stays open is still due on the next weekday's run. Every decision is logged in `/aws/lambda/secform4strategy-live-close-positions`.
+
+Alpaca rejects a `cls` order submitted between 15:50 and 19:00 ET ([Placing Orders](https://docs.alpaca.markets/docs/orders-at-alpaca)). Alpaca does not document the cutoff on early-close days. The exchange closing auction takes market-on-close orders until 10 minutes before an early close. The 09:00 run is hours before either cutoff.
 
 #### Predictions
 
@@ -229,7 +249,7 @@ The table is not partitioned. It grows by a few rows per run, so day partitions 
 `make live-performance` prints how the live path performs on the paper account. It only reads. It runs `inference/src/measure.py` with the `secform4` profile and reads four sources:
 
 - the `live` records of `predictions_v1`, one per row key (the latest `scored_at` wins),
-- the latest 500 orders and the open positions of the Alpaca paper account,
+- the latest 500 orders, closing orders included, and the open positions of the Alpaca paper account,
 - the `RT4` label (`pct_change`) of each predicted row,
 - the `label_return` saved with each model that scored a row.
 
@@ -239,13 +259,13 @@ The report shows:
 | --- | --- |
 | Live predictions | Rows scored, and rows at or above the probability cutoff |
 | Paper shorts | Sell orders whose client order id is a predicted row key, how many filled, and the other sell orders in the account |
-| P&L | `(fill price - current price) * qty` per filled short with an open position, and the total, in USD; one line per short |
+| P&L | `(fill price - mark) * qty` per filled short, and the total, in USD; one line per short. The mark is the fill price of the short's `close\|<row key>` order once it filled (`closed` is true, the P&L is realized), else the position's current price |
 | Labelled rows | Predicted rows with an `RT4` label |
 | Hit rate | The share of labelled rows at or above the cutoff whose `pct_change` is below the model's `label_return` |
 | Base rate | The same share over every labelled row |
 | Calibration | Per tenth of probability: labelled rows, mean probability, and share of short winners |
 
-The P&L marks each short at the current price, because the live path never closes a position. The label is the return from the row's next print to the first close at least 30 days after that day. `RT4` gets the label only when a retrain runs after that close. A hit rate therefore needs at least 30 days of live signals and a retrain after them. Until then the report prints `n/a`.
+The label is the return from the row's next print to the first close at least 30 days after that day. `RT4` gets the label only when a retrain runs after that close. A hit rate therefore needs at least 30 days of live signals and a retrain after them. Until then the report prints `n/a`.
 
 The same records are in Athena (workgroup `secform4strategy`, database `secform4strategy`). This query returns each live row once, with its label:
 
@@ -364,6 +384,7 @@ In ECS, the execution role reads the secrets from SSM and injects them as enviro
 | yahoo-connect | | | |
 | target | | | `lakehouse-write` |
 | inference | | | `lakehouse-read`, `predictions-write`, `models-read`, `read-alpaca-keys` |
+| close-positions | | | `read-alpaca-keys` |
 | site-publisher | | | `lakehouse-read`, `models-read`, `read-alpaca-keys` |
 
 The `site` module adds the inline policy `site` to the site-publisher role, as [site.md](site.md#publisher) describes.
@@ -397,7 +418,7 @@ The `live` and `retrain` modules create their own roles for the services that st
 | --- | --- | --- |
 | `secform4strategy-retrain` | Step Functions | Run, describe and stop the ECS tasks; pass the execution and task roles |
 | `secform4strategy-retrain-scheduler` | EventBridge Scheduler | `states:StartExecution` on `retrain` |
-| `secform4strategy-live-scheduler` | EventBridge Scheduler | `lambda:InvokeFunction` on the master-index function |
+| `secform4strategy-live-scheduler` | EventBridge Scheduler | `lambda:InvokeFunction` on the master-index and close-positions functions |
 | `secform4strategy-live-score` | Step Functions | `lambda:InvokeFunction` on yahoo-connect, target and inference |
 | `secform4strategy-live-tickers-pipe` | EventBridge Pipes | Receive and delete on `live-tickers`; `states:StartExecution` on `live-score` |
 | `secform4strategy-site-scheduler` | EventBridge Scheduler | `lambda:InvokeFunction` on the site publisher |
@@ -597,7 +618,7 @@ The provider's `allowed_account_ids` rejects any other account. A local apply fr
 | --- | --- | --- | --- |
 | `switched_on` | `false` | `false` | The batch path is switched on: the NAT gateway exists, and the weekly `retrain` schedule may run. |
 | `weekly_retrain_enabled` | `true` | `true` | The Saturday `retrain` schedule is enabled, but only while `switched_on` is `true`. |
-| `live_enabled` | `false` | `true` | The live poller schedule is enabled, independently of `switched_on`. |
+| `live_enabled` | `false` | `true` | The live poll and close-positions schedules are enabled, independently of `switched_on`. |
 
 The site publisher's schedule runs while `switched_on` or `live_enabled` is `true`. On master, the live path runs, there is no NAT gateway, and the batch path is dormant.
 

@@ -55,6 +55,10 @@ class Config(SsmSettings):
     probability_cutoff: float | None = Field(None, gt=0, lt=1)
     # Live path: rows whose latest filing was accepted longer ago are not traded
     max_signal_age_minutes: int = Field(60, gt=0)
+    # Closer: a lot is bought back at the first close this many calendar days after its fill, the label's DELTA_PERIOD
+    holding_days: int = Field(30, gt=0)
+    # Closer: orders submitted longer ago are not read, so their lots are never closed
+    close_lookback_days: int = Field(60, gt=0)
 
     # Logging
     log_path: Path = LOG_PATH

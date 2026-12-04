@@ -253,9 +253,16 @@ def test_alpaca_reads_parse_the_account(monkeypatch):
     assert client.orders(50) == (BrokerOrder('o1', 'AAPL@k', 'AAPL', 'sell', 3.0, 'filled', None, None, 200.0),)
     assert client.equity_history('1M', '1D') == (EquityPoint(datetime.fromtimestamp(1763650800, UTC), 1000.0),)
     assert [vars(request) for request in calls['reads']] == [
-        {'status': 'all', 'limit': 50},
+        {'status': 'all', 'limit': 50, 'after': None},
         {'period': '1M', 'timeframe': '1D'},
     ]
+
+
+def test_alpaca_orders_pass_their_start(monkeypatch):
+    client, calls = _alpaca(monkeypatch, [])
+    after = datetime(2026, 10, 5, tzinfo=UTC)
+    client.orders(500, after)
+    assert vars(calls['reads'][0]) == {'status': 'all', 'limit': 500, 'after': after}
 
 
 def test_alpaca_sessions_are_new_york_times(monkeypatch):
