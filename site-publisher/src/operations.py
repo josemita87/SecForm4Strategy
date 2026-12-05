@@ -11,8 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from constants import Skip
-from records import (
+from schemas import (
     AccountSummary,
     Equity,
     Health,
@@ -29,6 +28,7 @@ from records import (
     Retrain,
     Run,
     RunCounts,
+    Skip,
     Step,
     Switches,
 )

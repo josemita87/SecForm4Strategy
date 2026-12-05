@@ -10,11 +10,11 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 from config import LocalModels, S3Models, config
-from constants import Col, FeatureGroup, Source
 from paths import SPEC_PATH
 from performance import measure
 from pyiceberg.catalog import load_catalog
 from pyiceberg.exceptions import NoSuchTableError
+from schemas import Col, FeatureGroup, Source
 from secform4strategy_clients.broker import AlpacaClient
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore

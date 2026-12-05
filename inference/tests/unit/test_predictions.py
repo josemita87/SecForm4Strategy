@@ -4,7 +4,7 @@ A new model adds records beside the old ones; a write whose commit retries run o
 run is retried and its placed orders are not repeated.
 
 Under test:
-    inference/src/records.py
+    inference/src/schemas.py
     inference/src/predictions.py
 """
 
@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from constants import OrderOutcome, Source
 from inference_pipeline import LoadedModel
-from predictions import ScoringRun, prediction_records, write_predictions
+from predictions import prediction_records, write_predictions
 from pyiceberg.catalog.sql import SqlCatalog
+from schemas import OrderOutcome, ScoringRun, Source
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
 from secform4strategy_clients.feature_groups import FeatureGroupSpec
 from secform4strategy_clients.feature_store import IcebergFeatureStore

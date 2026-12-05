@@ -18,17 +18,22 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 import numpy as np
 import pandas as pd
-from constants import DISPOSED, ROLES, Col, FeatureGroup, Section, file_name
-from records import (
+from schemas import (
+    DISPOSED,
+    ROLES,
     Cluster,
+    Col,
     CumulativePoint,
     CutoffRow,
     Explore,
+    FeatureGroup,
     Fold,
     Importance,
     Metric,
     ModelReport,
     Sale,
+    Section,
+    file_name,
 )
 from sklearn.inspection import permutation_importance
 

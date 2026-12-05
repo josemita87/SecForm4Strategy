@@ -6,8 +6,8 @@ import yaml
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from src.constants import Direction
 from src.paths import COMPANIES_PATH, MARKET_CAPS_PATH, SPEC_PATH
+from src.schemas import Direction
 
 
 class Config(BaseSettings):

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import pandas as pd
-from constants import Col
+from schemas import Col
 from secform4strategy_clients.ports import CLOSE_ID_PREFIX
 
 if TYPE_CHECKING:

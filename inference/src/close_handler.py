@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from closing import ClosingSpec, close_due
 from config import config
-from constants import OrderOutcome
+from schemas import OrderOutcome
 from secform4strategy_clients.broker import AlpacaClient
 from secform4strategy_clients.ports import RetryableError
 

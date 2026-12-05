@@ -18,8 +18,8 @@ import numpy as np
 import pandas as pd
 import pytest
 import sklearn
-from constants import OrderOutcome
-from inference_pipeline import InferencePipeline, OrderSpec, score, signal_cutoff
+from inference_pipeline import InferencePipeline, score, signal_cutoff
+from schemas import OrderOutcome, OrderSpec
 from secform4strategy_clients.fakes.models import FakeModelStore
 from secform4strategy_clients.ports import PermanentError, RetryableError, UntradableError
 from secform4strategy_clients.records import MarketSession, ModelMetadata, Scores

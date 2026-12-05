@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
-from constants import Mode, Section, file_name
+from schemas import Mode, Section, file_name
 
 if TYPE_CHECKING:
     from pydantic import BaseModel

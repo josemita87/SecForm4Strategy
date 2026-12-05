@@ -1,12 +1,37 @@
-"""Frame preparation shared by the target steps: bars, as-of keys, market clock, acceptance days, next prints."""
+"""Frame preparation and reference data shared by the target steps: bars, as-of keys, market clock, next prints."""
 
 import calendar
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from src.constants import MARKET_CLOSE, MARKET_OPEN, MARKET_TZ, Col, DailyClose
+from src.schemas import MARKET_CLOSE, MARKET_OPEN, MARKET_TZ, Col, DailyClose, ReferenceData
+
+
+def load_reference(market_caps_path: Path, companies_path: Path) -> ReferenceData:
+    """Read the market-cap parquet and the company JSON (``{field: {cik: value}}``).
+
+    Args:
+        market_caps_path: Parquet with ``ticker``, ``marketcap`` and ``fbd`` columns.
+        companies_path: JSON mapping each field to a ``{cik: value}`` table.
+
+    Returns:
+        The loaded reference data, sorted for as-of joins.
+    """
+    caps = pd.read_parquet(market_caps_path)
+    return ReferenceData(
+        market_caps=pd.DataFrame(
+            {
+                Col.TICKER: caps['ticker'].astype(str),
+                Col.SNAPSHOT: pd.to_datetime(caps['fbd']),
+                Col.MARKET_CAP: caps['marketcap'],
+            }
+        ).sort_values(Col.SNAPSHOT),
+        companies=pd.DataFrame(json.loads(companies_path.read_text(encoding='utf-8'))),
+    )
 
 
 def normalize_prices(prices: pd.DataFrame) -> pd.DataFrame:

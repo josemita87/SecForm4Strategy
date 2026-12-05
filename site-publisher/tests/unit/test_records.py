@@ -1,7 +1,7 @@
 """Published JSON: timestamps in UTC ending in Z, NaN and infinity as null, naive timestamps refused.
 
 Under test:
-    site-publisher/src/records.py
+    site-publisher/src/schemas.py
 """
 
 import json
@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta, timezone
 import pandas as pd
 import pytest
 from pydantic import ValidationError
-from records import Health, LambdaHealth, RunCounts, Switches
+from schemas import Health, LambdaHealth, RunCounts, Switches
 
 T0 = datetime(2026, 11, 23, 15, 2, 11, 123456, tzinfo=UTC)
 

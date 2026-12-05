@@ -1,34 +1,24 @@
 """Inference pipeline: score the latest transactions and short the likely short winners."""
 
 import logging
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, NamedTuple
 
 import pandas as pd
 import sklearn
-from constants import Col, OrderOutcome
+from schemas import Col, OrderOutcome
 from secform4strategy_clients.model_store import version_of
-from secform4strategy_clients.ports import OrderType, PermanentError, RetryableError, Side, TimeInForce, UntradableError
+from secform4strategy_clients.ports import PermanentError, RetryableError, UntradableError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from schemas import OrderSpec
     from secform4strategy_clients.ports import Broker, ModelStore
     from secform4strategy_clients.records import MarketSession
     from sklearn.pipeline import Pipeline
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class OrderSpec:
-    """How an order is placed."""
-
-    qty: float
-    side: Side
-    order_type: OrderType
-    time_in_force: TimeInForce
 
 
 class LoadedModel(NamedTuple):

@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from constants import TRIMMED_SHARE, Col
+from schemas import TRIMMED_SHARE, Col
 from secform4strategy_clients.records import CutoffShorts, Scores
 from sklearn.metrics import average_precision_score, roc_auc_score
 

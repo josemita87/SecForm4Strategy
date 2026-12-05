@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from closing import ClosingSpec, Lot, close_due, lots
-from constants import CloseSkip, OrderOutcome
+from schemas import CloseSkip, OrderOutcome
 from secform4strategy_clients.fakes.broker import FakeBroker, PlacedOrder
 from secform4strategy_clients.ports import RetryableError, UntradableError
 from secform4strategy_clients.records import BrokerOrder, BrokerPosition, MarketSession

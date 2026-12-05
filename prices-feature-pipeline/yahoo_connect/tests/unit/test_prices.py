@@ -16,8 +16,8 @@ import numpy as np
 import pandas as pd
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
 from secform4strategy_clients.fakes.market_data import FakeMarketData
-from src.constants import LIVE_LOOKBACK_DAYS, REBASE_LOOKBACK_DAYS, FeatureGroup
 from src.prices import history_start, keyed, new_prices, recent_closes, refresh_prices, resume_points
+from src.schemas import LIVE_LOOKBACK_DAYS, REBASE_LOOKBACK_DAYS, FeatureGroup
 
 from tests.factories import TODAY, bars, stored
 

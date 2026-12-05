@@ -7,9 +7,8 @@ Under test:
 from datetime import UTC, datetime
 
 import pytest
-from constants import Mode, Section
 from publisher import due, publish
-from records import RunCounts
+from schemas import Mode, RunCounts, Section
 
 
 class MemorySite:

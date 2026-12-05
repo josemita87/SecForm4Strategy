@@ -15,10 +15,10 @@ from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 
 from src.config import config
-from src.constants import TRANSACTION_COLUMNS, Col, FeatureGroup, LiveScoreEvent, ReferenceData
-from src.helpers import daily_closes
+from src.helpers import daily_closes, load_reference
 from src.main import publish_inference_rows
 from src.paths import SPEC_PATH
+from src.schemas import TRANSACTION_COLUMNS, Col, FeatureGroup, LiveScoreEvent
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -31,7 +31,7 @@ store = IcebergFeatureStore(
     config.feature_store_namespace,
     load_feature_group_catalog(SPEC_PATH, config.feature_group_version),
 )
-reference = ReferenceData.load(config.market_caps_path, config.companies_path)
+reference = load_reference(config.market_caps_path, config.companies_path)
 window = pd.Timedelta(days=config.cluster_window_days)
 
 

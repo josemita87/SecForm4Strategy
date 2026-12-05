@@ -9,7 +9,7 @@ from itertools import pairwise
 import numpy as np
 import pandas as pd
 import pytest
-from constants import Col
+from schemas import Col
 from validation import describe_folds, holdout_split, walk_forward_folds
 
 DAY0 = pd.Timestamp('2024-01-01', tz='UTC')

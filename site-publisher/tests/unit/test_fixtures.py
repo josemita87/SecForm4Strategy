@@ -1,19 +1,18 @@
 """The site's sample data files match the records the publisher writes.
 
 Under test:
-    site/fixtures/*.json against site-publisher/src/records.py
+    site/fixtures/*.json against site-publisher/src/schemas.py
 """
 
 from typing import TYPE_CHECKING
 
 import pytest
-from constants import Section, file_name
-from records import Explore, Health, Live, ModelReport, Portfolio
+from schemas import Explore, Health, Live, ModelReport, Portfolio, Section, file_name
 
 from tests.paths import FIXTURES
 
 if TYPE_CHECKING:
-    from records import DataFile
+    from schemas import DataFile
 
 
 @pytest.mark.parametrize(

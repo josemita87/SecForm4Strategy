@@ -2,13 +2,15 @@
 
 Under test:
     sec-feature-pipeline/master-index/src/main.py
+    sec-feature-pipeline/master-index/src/schemas.py: PollEvent
 """
 
 from datetime import UTC, date, datetime
 
 import pytest
 import xxhash
-from main import PollEvent, build_messages, filed_since, publish_new, quarters_between
+from main import build_messages, filed_since, publish_new, quarters_between
+from schemas import PollEvent
 from secform4strategy_clients.fakes.messaging import FakeMessageQueue
 from secform4strategy_clients.fakes.seen import FakeSeenKeys
 from secform4strategy_clients.records import Filing

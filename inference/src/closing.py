@@ -13,14 +13,14 @@ from itertools import groupby
 from typing import TYPE_CHECKING, NamedTuple
 from zoneinfo import ZoneInfo
 
-from constants import CloseSkip, OrderStatus
-from inference_pipeline import OrderSpec, place
+from inference_pipeline import place
+from schemas import CloseSkip, OrderSpec, OrderStatus
 from secform4strategy_clients.ports import CLOSE_ID_PREFIX, SIDE_SIGN, Side
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
 
-    from constants import OrderOutcome
+    from schemas import OrderOutcome
     from secform4strategy_clients.ports import Broker, MarketCalendar, TradingAccount
     from secform4strategy_clients.records import BrokerOrder, BrokerPosition
 
