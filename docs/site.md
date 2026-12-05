@@ -73,9 +73,9 @@ The publisher's code is in `site-publisher/src`:
 - `publisher.py` selects the data files that an invocation publishes, and writes each file separately, so that one failed file does not stop the others. It is separate from `handler.py` because the tests import it, and `handler.py` builds every adapter when it is imported.
 - `operations.py` builds `live.json`, `health.json` and `portfolio.json`. It reads the state machines, the schedules, the queues, the Lambda metrics and the Alpaca account.
 - `research.py` builds `model.json` and `explore.json`. It reads the lakehouse and analyses the rows with pandas and scikit-learn. It replays the model's holdout and lists the recent insider sales.
-- Each builder in `operations.py` and `research.py` is a `build_*` function with its `*Spec` parameters. The two modules depend on no concrete adapter. They import only the ports in `secform4strategy_clients.ports`, the records in `secform4strategy_clients.records`, and the local `records.py` and `constants.py`.
-- `records.py` holds the published pydantic records of every data file and the timestamp type `UtcTime`. Every record subclasses `Record`, which makes it immutable and writes NaN or infinity as `null`. Each file's top-level record subclasses `DataFile`, which adds `generated_at`.
-- `constants.py` holds the enums, and `file_name`, which gives the file name of each section. `config.py` reads the settings, and `paths.py` holds the file locations.
+- Each builder in `operations.py` and `research.py` is a `build_*` function with its `*Spec` parameters. The two modules depend on no concrete adapter. They import only the ports in `secform4strategy_clients.ports`, the records in `secform4strategy_clients.records`, and the local `schemas.py`.
+- `schemas.py` holds the enums, `file_name`, which gives the file name of each section, and the published pydantic records of every data file with the timestamp type `UtcTime`. Every record subclasses `Record`, which makes it immutable and writes NaN or infinity as `null`. Each file's top-level record subclasses `DataFile`, which adds `generated_at`.
+- `config.py` reads the settings, and `paths.py` holds the file locations.
 
 The environment holds the lakehouse and model store settings of the live Lambdas, plus:
 
@@ -125,7 +125,7 @@ Both triggers invoke the function asynchronously. Lambda drops an event older th
 | `data/model.json` | When the model version changes | Parameters, probability cutoff, label return, base rate, validation folds, holdout metrics, cutoff results, cumulative return against SPY, feature importance. The rebuild is assumed to finish within a minute; a longer one starts again in each later invocation until one writes the file |
 | `data/explore.json` | Every 15 minutes (`every_minutes` must divide 60), so at each 30-minute run; optional | The largest insider sales and the insider clusters of the last 7 days |
 
-Each file has a top-level `generated_at` timestamp. The records in `site-publisher/src/records.py` define the fields.
+Each file has a top-level `generated_at` timestamp. The records in `site-publisher/src/schemas.py` define the fields.
 
 `live.json` gives each scored filing its `probability` and whether it was `shorted`. Each run carries the `probability_cutoff` that inference shorted at, and the file's top-level `probability_cutoff` is the newest run's. Runs that scored nothing have no cutoff. Such a run's `skip` says why: `no_sale` when target found no sale in the filing, and `stale` when inference found no row accepted in the last 60 minutes. A `no_sale` run lists the tickers of the messages that started it.
 

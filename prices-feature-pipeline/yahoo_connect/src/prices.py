@@ -11,7 +11,7 @@ import pandas as pd
 from pyiceberg.exceptions import NoSuchTableError
 from tqdm import tqdm
 
-from src.constants import LIVE_LOOKBACK_DAYS, MARKET_CLOSE, MARKET_TZ, REBASE_LOOKBACK_DAYS, Col, FeatureGroup
+from src.schemas import LIVE_LOOKBACK_DAYS, MARKET_CLOSE, MARKET_TZ, REBASE_LOOKBACK_DAYS, Col, FeatureGroup
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import FeatureStore, MarketData

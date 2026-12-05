@@ -11,7 +11,9 @@ from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 
 from src.config import config
-from src.constants import (
+from src.helpers import acceptance_day, as_of_keys, instant, load_reference, next_print, normalize_prices
+from src.paths import SPEC_PATH
+from src.schemas import (
     LABEL_COLUMNS,
     MARKET_CLOSE,
     MARKET_OPEN,
@@ -20,13 +22,12 @@ from src.constants import (
     TRANSACTION_COLUMNS,
     Col,
     FeatureGroup,
-    ReferenceData,
 )
-from src.helpers import acceptance_day, as_of_keys, instant, next_print, normalize_prices
-from src.paths import SPEC_PATH
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import FeatureStore
+
+    from src.schemas import ReferenceData
 
 logger = logging.getLogger(__name__)
 
@@ -448,7 +449,7 @@ if __name__ == '__main__':
         config.feature_store_namespace,
         load_feature_group_catalog(SPEC_PATH, config.feature_group_version),
     )
-    reference = ReferenceData.load(config.market_caps_path, config.companies_path)
+    reference = load_reference(config.market_caps_path, config.companies_path)
     window = pd.Timedelta(days=config.cluster_window_days)
     source = FeatureGroup.BT4 if config.system_training else FeatureGroup.BI4
     transactions = store.read(source, where={config.filter_key: config.acquired_disposed}, columns=TRANSACTION_COLUMNS)

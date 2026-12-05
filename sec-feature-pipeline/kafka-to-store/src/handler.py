@@ -10,10 +10,10 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from config import Sqs, config
-from constants import Col, FeatureGroup
 from main import store
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
+from schemas import Col, FeatureGroup
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.lambda_sqs import batch_failures, sqs_messages

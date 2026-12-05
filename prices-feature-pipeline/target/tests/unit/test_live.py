@@ -1,7 +1,7 @@
 """The live path values BIR4 rows at the closes yahoo-connect sends, exactly as the batch path values them from P.
 
 Under test:
-    prices-feature-pipeline/target/src/constants.py: LiveScoreEvent
+    prices-feature-pipeline/target/src/schemas.py: LiveScoreEvent
     prices-feature-pipeline/target/src/helpers.py: daily_closes
     prices-feature-pipeline/target/src/main.py: publish_inference_rows
 """
@@ -11,9 +11,9 @@ import pandas as pd
 import pytest
 from pydantic import ValidationError
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
-from src.constants import PRICE_COLUMNS, FeatureGroup, LiveScoreEvent, ReferenceData
 from src.helpers import daily_closes, normalize_prices
 from src.main import publish_inference_rows
+from src.schemas import PRICE_COLUMNS, FeatureGroup, LiveScoreEvent, ReferenceData
 
 from tests.factories import ny, transactions
 

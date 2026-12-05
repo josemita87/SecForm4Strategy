@@ -13,9 +13,9 @@ import simulation
 import sklearn
 import validation
 from config import LocalModels, S3Models, config
-from constants import FeatureGroup
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
+from schemas import FeatureGroup
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.model_store import LocalModelStore

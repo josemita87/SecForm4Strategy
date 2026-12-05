@@ -11,9 +11,9 @@ from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.market_data import MarketDataClient
 
 from src.config import config
-from src.constants import Col, FeatureGroup
 from src.paths import SPEC_PATH
 from src.prices import refresh_prices
+from src.schemas import Col, FeatureGroup
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import FeatureStore

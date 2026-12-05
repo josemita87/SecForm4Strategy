@@ -1,0 +1,16 @@
+{
+  "pythonVersion": "3.14",
+  "extraPaths": ["packages/secform4strategy-clients/src"],
+  "executionEnvironments": [
+    { "root": "inference", "extraPaths": ["inference/src", "packages/secform4strategy-clients/src"] },
+    { "root": "training", "extraPaths": ["training/src", "packages/secform4strategy-clients/src"] },
+    { "root": "site-publisher", "extraPaths": ["site-publisher/src", "packages/secform4strategy-clients/src"] },
+    { "root": "sec-feature-pipeline/master-index", "extraPaths": ["sec-feature-pipeline/master-index/src", "packages/secform4strategy-clients/src"] },
+    { "root": "sec-feature-pipeline/scraper", "extraPaths": ["sec-feature-pipeline/scraper/src", "packages/secform4strategy-clients/src"] },
+    { "root": "sec-feature-pipeline/kafka-to-store", "extraPaths": ["sec-feature-pipeline/kafka-to-store/src", "packages/secform4strategy-clients/src"] },
+    { "root": "prices-feature-pipeline/yahoo_connect", "extraPaths": ["prices-feature-pipeline/yahoo_connect", "packages/secform4strategy-clients/src"] },
+    { "root": "prices-feature-pipeline/target", "extraPaths": ["prices-feature-pipeline/target", "packages/secform4strategy-clients/src"] },
+    { "root": "packages/secform4strategy-clients", "extraPaths": ["packages/secform4strategy-clients/src"] }
+  ],
+  "exclude": ["**/.venv", "**/node_modules", "**/__pycache__", ".claude/worktrees", ".mypy_cache", ".ruff_cache"]
+}

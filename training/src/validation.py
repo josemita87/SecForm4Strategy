@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
-from constants import Col
+from schemas import Col
 
 if TYPE_CHECKING:
     import numpy.typing as npt

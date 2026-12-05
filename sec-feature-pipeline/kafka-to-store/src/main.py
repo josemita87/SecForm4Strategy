@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 from config import Kafka, Sqs, config
-from constants import Col, FeatureGroup
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
+from schemas import Col, FeatureGroup
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.messaging import KafkaClient

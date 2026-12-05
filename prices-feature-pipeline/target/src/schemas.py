@@ -1,10 +1,8 @@
-"""Domain constants, reference-data types and the live event for the target microservice."""
+"""Domain constants, vocabularies and records for the target microservice."""
 
-import json
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum, StrEnum
-from pathlib import Path
 from typing import NamedTuple
 
 import pandas as pd
@@ -108,43 +106,6 @@ MARKET_CLOSE = pd.Timedelta(hours=16)
 #: Longest wait for an entry or exit price; a longer gap in a ticker's bars leaves its label missing.
 MAX_PRICE_WAIT = pd.Timedelta(days=7)
 
-
-@dataclass(frozen=True, slots=True)
-class ReferenceData:
-    """Static company data joined onto transactions.
-
-    Attributes:
-        market_caps: Monthly snapshots with ``ticker``, ``snapshot`` (first business day) and ``market_cap``.
-        companies: ``exchange``, ``sic`` and ``sic_group`` indexed by zero-padded issuer CIK.
-    """
-
-    market_caps: pd.DataFrame
-    companies: pd.DataFrame
-
-    @classmethod
-    def load(cls, market_caps_path: Path, companies_path: Path) -> ReferenceData:
-        """Read the market-cap parquet and the company JSON (``{field: {cik: value}}``).
-
-        Args:
-            market_caps_path: Parquet with ``ticker``, ``marketcap`` and ``fbd`` columns.
-            companies_path: JSON mapping each field to a ``{cik: value}`` table.
-
-        Returns:
-            The loaded reference data, sorted for as-of joins.
-        """
-        caps = pd.read_parquet(market_caps_path)
-        return cls(
-            market_caps=pd.DataFrame(
-                {
-                    Col.TICKER: caps['ticker'].astype(str),
-                    Col.SNAPSHOT: pd.to_datetime(caps['fbd']),
-                    Col.MARKET_CAP: caps['marketcap'],
-                }
-            ).sort_values(Col.SNAPSHOT),
-            companies=pd.DataFrame(json.loads(companies_path.read_text(encoding='utf-8'))),
-        )
-
-
 #: Transaction columns target uses; the long strings link, insider_name and key stay unread
 TRANSACTION_COLUMNS = (
     Col.ACCEPTED_AT,
@@ -171,6 +132,19 @@ TRANSACTION_COLUMNS = (
 PRICE_COLUMNS = (Col.TICKER, Col.DATE, Col.OPEN, Col.CLOSE, Col.CLOSE_AS_TRADED)
 #: Label columns the expanding mean of known labels uses
 LABEL_COLUMNS = (Col.TICKER, Col.ACCEPTED_AT, Col.LABEL_KNOWN_AT, Col.PCT_CHANGE, Col.AVG_TARGET_EXPANDING)
+
+
+@dataclass(frozen=True, slots=True)
+class ReferenceData:
+    """Static company data joined onto transactions.
+
+    Attributes:
+        market_caps: Monthly snapshots with ``ticker``, ``snapshot`` (first business day) and ``market_cap``.
+        companies: ``exchange``, ``sic`` and ``sic_group`` indexed by zero-padded issuer CIK.
+    """
+
+    market_caps: pd.DataFrame
+    companies: pd.DataFrame
 
 
 class DailyClose(NamedTuple):

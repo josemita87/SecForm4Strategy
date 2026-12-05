@@ -11,7 +11,8 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from config import Sqs, config
-from main import FORM_TYPE, PollEvent, publish_new
+from main import publish_new
+from schemas import FORM_TYPE, PollEvent
 from secform4strategy_clients.dynamodb import DynamoSeenKeys
 from secform4strategy_clients.edgar import EdgarClient
 from secform4strategy_clients.sqs import SqsQueue

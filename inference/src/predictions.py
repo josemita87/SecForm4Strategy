@@ -1,25 +1,15 @@
 """Scored rows as ``Prediction`` records, appended to the ``predictions`` feature group after the orders."""
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 import pandas as pd
-from constants import Col, FeatureGroup
-from records import Prediction
+from schemas import Col, FeatureGroup, Prediction
 
 if TYPE_CHECKING:
-    from constants import OrderOutcome, Source
     from inference_pipeline import LoadedModel
+    from schemas import OrderOutcome, ScoringRun
     from secform4strategy_clients.ports import FeatureStore
-
-
-class ScoringRun(NamedTuple):
-    """Which path scored the rows, when, and the run's id where it has one."""
-
-    source: Source
-    scored_at: datetime
-    run_id: str | None
 
 
 def prediction_records(

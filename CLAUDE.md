@@ -33,6 +33,7 @@ make validate-config  # every spec.yaml feature-group catalog against FeatureGro
 - **Secrets:** credentials are `SecretStr` in config and stay wrapped until the adapter hands them to its SDK (`get_secret_value()` at that call only). SEC requests carry one honest `User-Agent` from `SEC_USER_AGENT`.
 - **Paths:** every file location a service uses is a constant in its `src/paths.py` (anchored on `__file__` there and nowhere else); config path fields default to them.
 - **Constants:** enums over raw strings, including DataFrame columns (a short `Col(StrEnum)` per service); static data in YAML specs, validated at load.
+- **Module layout:** a name two or more modules of a service use belongs in a leaf module: `schemas.py` (enums and literals first, then dataclasses, `NamedTuple`s and pydantic models) or `paths.py`. A name one module uses stays in it. `main.py` and `handler.py` import these; neither imports from the other.
 - **Tests:** `unittest.mock` and `pytest_mock` are banned; substitute typed in-memory port implementations.
 
 ## Git
