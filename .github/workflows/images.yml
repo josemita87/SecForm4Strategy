@@ -39,7 +39,9 @@ jobs:
       # The tag is the last commit that changed the service or the shared clients, so unchanged services keep theirs
       - name: Tag
         id: tag
-        run: echo "tag=$(git log -1 --format=%h --abbrev=12 -- '${{ matrix.path }}' packages/secform4strategy-clients)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "tag=$(git log -1 --format=%h --abbrev=12 -- '${{ matrix.path }}' packages/secform4strategy-clients)" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
       - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
@@ -72,8 +74,12 @@ jobs:
           load: true
           push: false
           tags: ${{ env.IMAGE }}
-          # Training records it in each model's metadata; the other images ignore it
-          build-args: GIT_SHA=${{ steps.tag.outputs.tag }}
+          # Training records GIT_SHA in each model's metadata; APT_DATE reruns the Debian upgrade layer daily
+          build-args: |
+            GIT_SHA=${{ steps.tag.outputs.tag }}
+            APT_DATE=${{ steps.tag.outputs.date }}
+          # The latest python:3.14-slim, not the one the cache last saw
+          pull: true
           # A plain single-platform image, without the attestation manifest buildx adds by default
           provenance: false
           cache-from: type=gha,scope=${{ matrix.service }}

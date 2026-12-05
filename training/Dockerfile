@@ -4,6 +4,8 @@ FROM python:3.14-slim
 COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /uvx /bin/
 
 # Debian security updates; pip goes, as uv manages the environment and pip's vendored packages carry CVEs
+# A new APT_DATE each day reruns this layer, so the build cache never replays old packages
+ARG APT_DATE
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && pip uninstall -y pip
 
 # Repo layout replicated under /repo, built from the repo root (docs/development.md)
