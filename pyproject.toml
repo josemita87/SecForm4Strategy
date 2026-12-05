@@ -32,6 +32,8 @@ dev = [
 
 [tool.mypy]
 python_version = "3.14"
+# The shared package is not installed in the root environment; mypy and editors read it from source here
+mypy_path = "$MYPY_CONFIG_FILE_DIR/packages/secform4strategy-clients/src"
 strict = true
 plugins = ["pydantic.mypy"]
 warn_return_any = true
