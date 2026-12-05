@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class OrderSpec:
-    """How each short order is placed."""
+    """How an order is placed."""
 
     qty: float
     side: Side
@@ -58,6 +58,36 @@ def signal_cutoff(now: datetime, sessions: Sequence[MarketSession], max_age: tim
     if any(session.open + max_age <= now < session.close for session in sessions):
         return now - max_age
     return max((session.close for session in sessions if session.close <= now), default=now) - max_age
+
+
+def place(broker: Broker, symbol: str, client_order_id: str, order: OrderSpec) -> OrderOutcome:
+    """Place one order under its client order id and return what happened.
+
+    An order the broker refuses for good is logged and dropped; one that failed transiently is left for a rerun.
+
+    Args:
+        broker: Where the order is placed.
+        symbol: The ticker.
+        client_order_id: The order's id; the broker accepts each once.
+        order: How it is placed.
+
+    Returns:
+        The outcome.
+    """
+    try:
+        placed = broker.place_order(
+            symbol, order.qty, order.side, order.order_type, order.time_in_force, client_order_id
+        )
+    except UntradableError as error:
+        logger.warning(f'Order {client_order_id} dropped, the broker does not trade the symbol: {error}')
+        return OrderOutcome.UNTRADABLE
+    except PermanentError as error:
+        logger.error(f'Order {client_order_id} dropped: {error}')
+        return OrderOutcome.REJECTED
+    except RetryableError as error:
+        logger.error(f'Order {client_order_id} left for a rerun: {error}')
+        return OrderOutcome.FAILED
+    return OrderOutcome.PLACED_BEFORE if placed is None else OrderOutcome.SUBMITTED
 
 
 def score(model: Pipeline, features: Sequence[str], rows: pd.DataFrame) -> pd.DataFrame:
@@ -144,23 +174,8 @@ class InferencePipeline:
             Each shorted row key's outcome; ``failed`` ones are left for a rerun.
         """
         return {
-            key: self._place(ticker, key, order)
+            key: place(self.broker, ticker, key, order)
             for key, ticker in predictions_df.loc[
                 predictions_df[Col.PROBABILITY] >= cutoff, [Col.KEY, Col.TICKER]
             ].itertuples(index=False)
         }
-
-    def _place(self, ticker: str, key: str, order: OrderSpec) -> OrderOutcome:
-        """Place one short under its row key and return what happened."""
-        try:
-            placed = self.broker.place_order(ticker, order.qty, order.side, order.order_type, order.time_in_force, key)
-        except UntradableError as error:
-            logger.warning(f'Order {key} dropped, the broker does not trade the symbol: {error}')
-            return OrderOutcome.UNTRADABLE
-        except PermanentError as error:
-            logger.error(f'Order {key} dropped: {error}')
-            return OrderOutcome.REJECTED
-        except RetryableError as error:
-            logger.error(f'Order {key} left for a rerun: {error}')
-            return OrderOutcome.FAILED
-        return OrderOutcome.PLACED_BEFORE if placed is None else OrderOutcome.SUBMITTED

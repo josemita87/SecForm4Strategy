@@ -1,4 +1,6 @@
-"""Live performance counts each row once, marks each short at its position's price, and rates only labelled rows.
+"""Live performance counts each row once, marks each short at its exit or position price, and rates only labelled rows.
+
+A short bought back by its ``close|<row key>`` order is marked at that fill, so its P&L is realized.
 
 A short gains when the price falls below its fill. A row is a short winner when its label is below the label return
 of the model that scored it.
@@ -108,7 +110,7 @@ class TestMeasure:
             1,
         )
         assert result.total_pnl == pytest.approx(5.0)
-        assert result.trades[0] == Trade('AAA@1', 'AAA', 0.7, 'filled', 1.0, 100.0, 90.0, 10.0, 0.1)
+        assert result.trades[0] == Trade('AAA@1', 'AAA', 0.7, 'filled', 1.0, 100.0, 90.0, 10.0, 0.1, closed=False)
         assert (result.trades[1].pnl, result.trades[1].mark) == (None, None)
 
     def test_rates_count_labelled_rows_only(self) -> None:
@@ -120,3 +122,28 @@ class TestMeasure:
     def test_without_labels_the_rates_are_unknown(self) -> None:
         result = measure(self.PREDICTIONS, (), (), {}, {V1: -0.05})
         assert (result.labelled, result.hit_rate, result.base_rate, result.calibration) == (0, None, None, ())
+
+
+class TestClosedTrades:
+    """A short bought back is marked at its closing fill; one whose closing order has not filled stays open."""
+
+    def test_a_filled_close_realizes_the_pnl(self) -> None:
+        orders = (sell('AAA@1', 'AAA', 100.0), sell('close|AAA@1', 'AAA', 80.0, side='buy'))
+        result = measure(predictions(('AAA@1', 0.7, V1, 0)), orders, (), {}, {V1: -0.05})
+        assert result.trades == (Trade('AAA@1', 'AAA', 0.7, 'filled', 1.0, 100.0, 80.0, 20.0, 0.2, closed=True),)
+        assert (result.total_pnl, result.unrecorded_orders) == (20.0, 0)
+
+    def test_the_closed_lot_ignores_a_later_position_in_the_symbol(self) -> None:
+        orders = (
+            sell('AAA@1', 'AAA', 100.0),
+            sell('AAA@2', 'AAA', 95.0),
+            sell('close|AAA@1', 'AAA', 80.0, side='buy'),
+        )
+        latest = predictions(('AAA@1', 0.7, V1, 0), ('AAA@2', 0.7, V1, 0))
+        closed, open_ = measure(latest, orders, (position('AAA', 90.0),), {}, {V1: -0.05}).trades
+        assert (closed.mark, closed.closed, open_.mark, open_.closed) == (80.0, True, 90.0, False)
+
+    def test_an_unfilled_close_keeps_the_open_mark(self) -> None:
+        orders = (sell('AAA@1', 'AAA', 100.0), sell('close|AAA@1', 'AAA', None, side='buy'))
+        (trade,) = measure(predictions(('AAA@1', 0.7, V1, 0)), orders, (position('AAA', 90.0),), {}, {V1: -0.05}).trades
+        assert (trade.mark, trade.closed) == (90.0, False)

@@ -178,11 +178,12 @@ class AlpacaClient:
             if isinstance(position, Position)
         )
 
-    def orders(self, limit: int) -> tuple[BrokerOrder, ...]:
+    def orders(self, limit: int, after: datetime | None = None) -> tuple[BrokerOrder, ...]:
         """Return up to ``limit`` orders of any status, newest first.
 
         Args:
             limit: At most this many orders, up to 500.
+            after: Only orders submitted after this time; all orders when None.
 
         Returns:
             The orders.
@@ -199,7 +200,7 @@ class AlpacaClient:
                 order.filled_at,
                 _number(order.filled_avg_price),
             )
-            for order in self.api.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, limit=limit))
+            for order in self.api.get_orders(GetOrdersRequest(status=QueryOrderStatus.ALL, limit=limit, after=after))
             if isinstance(order, Order)
         )
 

@@ -13,7 +13,7 @@ feature_groups:
     event_time: accepted_at
 
 # Live-path Lambdas reported in health.json, named <name_prefix>-live-<function>
-live_functions: [master-index, scraper, kafka-to-store, yahoo-connect, target, inference]
+live_functions: [master-index, scraper, kafka-to-store, yahoo-connect, target, inference, close-positions]
 # Newest live-score runs listed in live.json
 live_runs: 50
 # Permutation importance on a sample of the holdout

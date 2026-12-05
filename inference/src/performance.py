@@ -5,19 +5,20 @@ Read-only maths over the live ``predictions`` records, the Alpaca orders and ope
 return saved with the model that scored it, as in training.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import pandas as pd
 from constants import Col
+from secform4strategy_clients.ports import CLOSE_ID_PREFIX
 
 if TYPE_CHECKING:
     from secform4strategy_clients.records import BrokerOrder, BrokerPosition
 
 
 class Trade(NamedTuple):
-    """One short a live prediction placed, marked at its position's current price."""
+    """One short a live prediction placed, marked at its closing fill once bought back, else at the current price."""
 
     row_key: str
     symbol: str
@@ -30,6 +31,8 @@ class Trade(NamedTuple):
     pnl: float | None
     #: ``pnl`` per dollar shorted
     pnl_pct: float | None
+    #: Whether its closing order filled, so ``pnl`` is realized
+    closed: bool
 
 
 class Bucket(NamedTuple):
@@ -80,7 +83,7 @@ def short_pnl(fill_price: float | None, mark: float | None, qty: float | None) -
 
     Args:
         fill_price: The average fill price.
-        mark: The current price.
+        mark: The closing fill, or the current price while open.
         qty: The shares shorted.
 
     Returns:
@@ -92,19 +95,27 @@ def short_pnl(fill_price: float | None, mark: float | None, qty: float | None) -
 
 
 def short_trades(
-    latest: pd.DataFrame, orders: Iterable[BrokerOrder], positions: Iterable[BrokerPosition]
+    latest: pd.DataFrame, orders: Collection[BrokerOrder], positions: Iterable[BrokerPosition]
 ) -> tuple[Trade, ...]:
-    """Return the sell orders whose client order id is a predicted row key, each marked at its symbol's price.
+    """Return the sell orders whose client order id is a predicted row key, each with its mark.
+
+    A short bought back by its filled ``close|<row key>`` order is marked at that fill (realized); an open one at
+    its symbol's current price.
 
     Args:
         latest: One prediction per row key.
-        orders: The account's orders.
-        positions: The account's open positions; a symbol without one has no mark.
+        orders: The account's orders, closing orders included.
+        positions: The account's open positions; an open short of a symbol without one has no mark.
 
     Returns:
         One trade per order.
     """
     marks = {position.symbol: position.current_price for position in positions}
+    exits = {
+        order.client_order_id.removeprefix(CLOSE_ID_PREFIX): order.filled_avg_price
+        for order in orders
+        if order.client_order_id.startswith(CLOSE_ID_PREFIX) and order.filled_avg_price is not None
+    }
     probabilities = dict(zip(latest[Col.ROW_KEY], latest[Col.PROBABILITY], strict=True))
     return tuple(
         Trade(
@@ -114,8 +125,9 @@ def short_trades(
             order.status,
             order.qty,
             order.filled_avg_price,
-            mark := marks.get(order.symbol),
+            mark := exits.get(order.client_order_id, marks.get(order.symbol)),
             *short_pnl(order.filled_avg_price, mark, order.qty),
+            closed=order.client_order_id in exits,
         )
         for order in orders
         if order.side == 'sell' and order.client_order_id in probabilities
@@ -164,7 +176,7 @@ def calibration(probabilities: pd.Series[float], winners: pd.Series[bool], bucke
 
 def measure(
     predictions: pd.DataFrame,
-    orders: Iterable[BrokerOrder],
+    orders: Collection[BrokerOrder],
     positions: Iterable[BrokerPosition],
     labels: Mapping[str, float],
     label_returns: Mapping[str, float | None],
@@ -183,7 +195,7 @@ def measure(
     """
     sells = tuple(order for order in orders if order.side == 'sell')
     latest = latest_predictions(predictions)
-    trades = short_trades(latest, sells, positions)
+    trades = short_trades(latest, orders, positions)
     winners = short_winners(latest, labels, label_returns)
     signals = latest[Col.SHORTED].astype(bool)
     known = winners.notna()

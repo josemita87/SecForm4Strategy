@@ -84,7 +84,9 @@ module "iam" {
     yahoo-connect  = {}
     target         = { capabilities = ["lakehouse-write"] }
     inference      = { capabilities = ["lakehouse-read", "predictions-write", "models-read", "read-alpaca-keys"] }
-    site-publisher = { capabilities = ["lakehouse-read", "models-read", "read-alpaca-keys"] }
+    # The closer reads only Alpaca: orders, positions and the calendar
+    close-positions = { capabilities = ["read-alpaca-keys"] }
+    site-publisher  = { capabilities = ["lakehouse-read", "models-read", "read-alpaca-keys"] }
   }
 }
 
@@ -220,7 +222,9 @@ module "live" {
   # Weekdays, New York time: every minute 08:00-15:59, and at 07:55 20 feed pages of 100 entries (about 1,000 filings, each listed per filer)
   poll_schedule = { every = "cron(* 8-15 ? * MON-FRI *)", catch_up = "cron(55 7 ? * MON-FRI *)", catch_up_pages = 20 }
   # The live chain runs outside the VPC, so it needs no NAT gateway and no switched_on
-  schedule_enabled  = var.live_enabled
+  schedule_enabled = var.live_enabled
+  # Weekdays at 09:00 New York time; the closer itself skips exchange holidays
+  close_schedule    = { function = "close-positions", cron = "cron(0 9 ? * MON-FRI *)" }
   score_steps       = ["yahoo-connect", "target", "inference"]
   tickers_queue_arn = module.queues.queues["live-tickers"].arn
   functions = {
@@ -290,6 +294,20 @@ module "live" {
         PROBABILITY_CUTOFF = "0.65"
         SSM_PARAMETERS     = local.alpaca_secrets
       })
+    }
+    # The inference image; HOLDING_DAYS defaults to 30, target's DELTA_PERIOD
+    close-positions = {
+      role_arn  = module.iam.lambda_role_arns["close-positions"]
+      image     = "inference"
+      directory = "/repo/inference"
+      handler   = "close_handler.handle"
+      memory    = 512
+      timeout   = 60
+      environment = {
+        # QTY and FEATURE_GROUP_VERSION are required by the shared inference config, unused by the closer
+        ALPACA_BASE_URL = "https://paper-api.alpaca.markets", QTY = "1", FEATURE_GROUP_VERSION = "1"
+        SSM_PARAMETERS  = local.alpaca_secrets
+      }
     }
   }
 }

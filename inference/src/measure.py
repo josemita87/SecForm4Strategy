@@ -36,8 +36,8 @@ def report(p: LivePerformance) -> str:
     lines = [
         f'Live predictions: {p.scored} rows scored, {p.signals} at or above the probability cutoff',
         f'Paper shorts: {p.orders} placed, {p.filled} filled; {p.unrecorded_orders} other sell orders in the account',
-        f'P&L marked at the current price: {p.total_pnl:+.2f} USD over {sum(t.pnl is not None for t in p.trades)} '
-        'filled and open shorts',
+        f'P&L, realized for closed shorts and at the current price for open ones: {p.total_pnl:+.2f} USD over '
+        f'{sum(t.pnl is not None for t in p.trades)} filled shorts, {sum(t.closed for t in p.trades)} closed',
     ]
     if p.trades:
         lines.append(pd.DataFrame(p.trades).to_string(index=False, float_format=lambda x: f'{x:.4f}'))

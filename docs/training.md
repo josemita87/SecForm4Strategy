@@ -73,7 +73,7 @@ Training chooses the cutoff from the development folds only. The holdout plays n
 4. Training chooses the qualifying cutoff with the highest median captured return. The lowest cutoff wins a tie. The median keeps a few extreme returns from deciding the cutoff.
 5. If no cutoff qualifies, training saves `fallback_cutoff`.
 
-The captured return of a short is minus the row's `pct_change`, so a positive value is a profit. The metadata stores the cutoff as `probability_cutoff`. A promotion therefore moves the model and its cutoff together. Inference shorts a row when its probability is at least this cutoff, and refuses a model without one. The optional `PROBABILITY_CUTOFF` variable of inference replaces the saved cutoff.
+The captured return of a short is minus the row's `pct_change`, so a positive value is a profit. The metadata stores the cutoff as `probability_cutoff`. A promotion therefore moves the model and its cutoff together. Inference shorts a row when its probability is at least this cutoff, and refuses a model without one. The optional `PROBABILITY_CUTOFF` variable of inference replaces the saved cutoff. The live path buys back each short at the close of the first session on or after its fill date plus 30 days, the label's holding period ([aws.md](aws.md#closing-positions)).
 
 ## Final model and holdout
 

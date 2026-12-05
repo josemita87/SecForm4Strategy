@@ -4,9 +4,10 @@ variable "name" {
 }
 
 variable "functions" {
-  description = "Per service: its role, its directory in the image, the handler, and the queue that triggers it, if any."
+  description = "Per function: its role, its image (the ECR repository <name>/<image>, the key by default), its directory in the image, the handler, and the queue that triggers it, if any."
   type = map(object({
     role_arn    = string
+    image       = optional(string)
     directory   = string
     handler     = string
     memory      = optional(number, 1024)
@@ -37,8 +38,16 @@ variable "poll_schedule" {
   })
 }
 
+variable "close_schedule" {
+  description = "The function that closes the positions held for the holding period, and its Scheduler cron expression in New York time."
+  type = object({
+    function = string
+    cron     = string
+  })
+}
+
 variable "schedule_enabled" {
-  description = "Run both poll schedules; off, the live path receives nothing."
+  description = "Run the poll and close schedules; off, the live path receives nothing and closes nothing."
   type        = bool
 }
 

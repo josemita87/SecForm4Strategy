@@ -37,6 +37,10 @@ Filters = Mapping[str, object]
 Side = Literal['buy', 'sell']
 OrderType = Literal['market', 'limit', 'stop', 'stop_limit', 'trailing_stop']
 TimeInForce = Literal['day', 'gtc', 'opg', 'cls', 'ioc', 'fok']
+#: The sign a side gives a position: a buy adds shares, a sell removes them.
+SIDE_SIGN: Mapping[Side, int] = {'buy': 1, 'sell': -1}
+#: A closing order's client order id is this prefix and the row key of the order it closes.
+CLOSE_ID_PREFIX = 'close|'
 
 
 class RetryableError(Exception):
@@ -143,8 +147,8 @@ class TradingAccount(Protocol):
         """Return the open positions."""
         ...
 
-    def orders(self, limit: int) -> tuple[BrokerOrder, ...]:
-        """Return up to ``limit`` orders of any status, newest first."""
+    def orders(self, limit: int, after: datetime | None = None) -> tuple[BrokerOrder, ...]:
+        """Return up to ``limit`` orders of any status, submitted after ``after`` when given, newest first."""
         ...
 
     def equity_history(self, period: str, timeframe: str) -> tuple[EquityPoint, ...]:
