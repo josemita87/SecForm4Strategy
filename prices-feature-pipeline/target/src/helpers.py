@@ -7,8 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
-from src.schemas import MARKET_CLOSE, MARKET_OPEN, MARKET_TZ, Col, DailyClose, ReferenceData
+from schemas import MARKET_CLOSE, MARKET_OPEN, MARKET_TZ, Col, DailyClose, ReferenceData
 
 
 def load_reference(market_caps_path: Path, companies_path: Path) -> ReferenceData:

@@ -2,7 +2,7 @@
 
 The live-score state machine invokes it with yahoo-connect's output: the tickers and their recent
 final closes (``LiveScoreEvent``), so it reads no prices from the prices group. The image is the same
-as the batch task's; Lambda runs ``python -m awslambdaric src.handler.handle`` from the service directory.
+as the batch task's; Lambda runs ``python -m awslambdaric handler.handle`` from ``src/``.
 The feature store and the reference data are loaded once per execution environment, at import, and reused.
 """
 
@@ -10,15 +10,14 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
+from config import config
+from helpers import daily_closes, load_reference
+from main import publish_inference_rows
+from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
+from schemas import TRANSACTION_COLUMNS, Col, FeatureGroup, LiveScoreEvent
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
-
-from src.config import config
-from src.helpers import daily_closes, load_reference
-from src.main import publish_inference_rows
-from src.paths import SPEC_PATH
-from src.schemas import TRANSACTION_COLUMNS, Col, FeatureGroup, LiveScoreEvent
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

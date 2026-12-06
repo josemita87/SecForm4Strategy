@@ -3,13 +3,12 @@
 	training-model lakehouse-summary switch-on switch-off status live-performance
 
 CLIENTS_SRC := packages/secform4strategy-clients/src
-# Services importing flat from src/ (`from config import config`)
-FLAT_SERVICES := training inference sec-feature-pipeline/master-index sec-feature-pipeline/scraper \
-	sec-feature-pipeline/kafka-to-store site-publisher
-# Services importing through the src package (`from src.config import config`)
-PACKAGE_SERVICES := prices-feature-pipeline/target prices-feature-pipeline/yahoo_connect
+# Every service imports flat from its own src/ (`from config import config`)
+SERVICES := training inference sec-feature-pipeline/master-index sec-feature-pipeline/scraper \
+	sec-feature-pipeline/kafka-to-store site-publisher prices-feature-pipeline/target \
+	prices-feature-pipeline/yahoo_connect
 # Every project with its own environment, in test order
-PROJECTS := packages/secform4strategy-clients $(FLAT_SERVICES) $(PACKAGE_SERVICES)
+PROJECTS := packages/secform4strategy-clients $(SERVICES)
 # Extra pytest arguments, e.g. make test-unit PYTEST_ARGS='-k next_print'
 PYTEST_ARGS ?=
 
@@ -23,11 +22,8 @@ format:
 type-check:
 	@status=0; \
 	MYPYPATH=$(CLIENTS_SRC) uv run mypy --explicit-package-bases $(CLIENTS_SRC)/secform4strategy_clients || status=1; \
-	for svc in $(FLAT_SERVICES); do \
+	for svc in $(SERVICES); do \
 		echo "--- $$svc"; MYPYPATH=$$svc/src:$(CLIENTS_SRC) uv run mypy --explicit-package-bases $$svc/src || status=1; \
-	done; \
-	for svc in $(PACKAGE_SERVICES); do \
-		echo "--- $$svc"; MYPYPATH=$$svc:$(CLIENTS_SRC) uv run mypy --explicit-package-bases $$svc/src || status=1; \
 	done; \
 	exit $$status
 docstrings:

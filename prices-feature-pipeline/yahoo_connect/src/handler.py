@@ -2,15 +2,14 @@
 
 The live-score state machine invokes it with ``{"tickers": [...]}`` and passes its output to target.
 It reads and writes no feature group: the batch task alone refreshes the prices group. The image is
-the same as the batch task's; Lambda runs ``python -m awslambdaric src.handler.handle`` from the service directory.
+the same as the batch task's; Lambda runs ``python -m awslambdaric handler.handle`` from ``src/``.
 """
 
 import logging
 from typing import TYPE_CHECKING, Any
 
+from prices import recent_closes
 from secform4strategy_clients.market_data import MarketDataClient
-
-from src.prices import recent_closes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

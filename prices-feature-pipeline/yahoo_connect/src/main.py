@@ -5,15 +5,14 @@ import time
 from typing import TYPE_CHECKING
 
 import numpy as np
+from config import config
+from paths import SPEC_PATH
+from prices import refresh_prices
 from pyiceberg.catalog import load_catalog
+from schemas import Col, FeatureGroup
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.market_data import MarketDataClient
-
-from src.config import config
-from src.paths import SPEC_PATH
-from src.prices import refresh_prices
-from src.schemas import Col, FeatureGroup
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import FeatureStore

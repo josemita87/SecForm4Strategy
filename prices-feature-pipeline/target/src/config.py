@@ -3,11 +3,10 @@
 from pathlib import Path
 
 import yaml
+from paths import COMPANIES_PATH, MARKET_CAPS_PATH, SPEC_PATH
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from src.paths import COMPANIES_PATH, MARKET_CAPS_PATH, SPEC_PATH
-from src.schemas import Direction
+from schemas import Direction
 
 
 class Config(BaseSettings):

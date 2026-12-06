@@ -6,7 +6,7 @@ Under test:
 
 import pandas as pd
 import pytest
-from src.helpers import instant, next_print, wall_clock
+from helpers import instant, next_print, wall_clock
 
 from tests.factories import ny
 

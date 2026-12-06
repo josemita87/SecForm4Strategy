@@ -15,7 +15,7 @@ CI (`.github/workflows/quality.yml`) runs `quality-static` (unit tests included)
 
 The pre-commit hook (`uv run pre-commit install`; `uv run pre-commit run --all-files` to run it by hand) also checks file size (1 MB), private keys, merge markers and YAML/TOML syntax. `type-check` is clean in every project but not yet in the hook (`TODO`).
 
-**mypy runs per service.** Every service has a `src` package, so a single repo-wide run sees duplicate module names and stops. Each run puts the service's modules and the clients package on `MYPYPATH`, so imports resolve to real types instead of `Any`: flat services (`from config import config`) use `<service>/src`, package services (`from src.config import config`) use `<service>`.
+**mypy runs per service.** Every service has a `src` package, so a single repo-wide run sees duplicate module names and stops. Each run puts the service's own `<service>/src` and the clients package on `MYPYPATH`, so imports resolve to real types instead of `Any`. Every service imports its own modules bare (`from config import config`).
 
 ## Tests
 
