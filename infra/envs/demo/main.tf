@@ -266,7 +266,7 @@ module "live" {
     yahoo-connect = {
       role_arn  = module.iam.lambda_role_arns["yahoo-connect"]
       directory = "/repo/prices-feature-pipeline/yahoo_connect"
-      handler   = "src.handler.handle"
+      handler   = "handler.handle"
       memory    = 1024
       timeout   = 120
       # At most 3 sequential Yahoo downloads at once during a filing burst; further runs wait for a free slot
@@ -275,7 +275,7 @@ module "live" {
     target = {
       role_arn    = module.iam.lambda_role_arns.target
       directory   = "/repo/prices-feature-pipeline/target"
-      handler     = "src.handler.handle"
+      handler     = "handler.handle"
       memory      = 2048
       timeout     = 180
       environment = merge(local.lakehouse, local.inference_run, { DELTA_PERIOD = "30" })

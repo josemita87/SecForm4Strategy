@@ -7,7 +7,7 @@ York time, the way the market rules are defined, and converted to UTC as stored.
 from collections.abc import Mapping, Sequence
 
 import pandas as pd
-from src.helpers import as_of_keys, normalize_prices
+from helpers import as_of_keys, normalize_prices
 
 TRANSACTION = {
     'accession': 'A-1',

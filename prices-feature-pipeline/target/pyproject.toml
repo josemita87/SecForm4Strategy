@@ -27,6 +27,6 @@ dev = ["pytest>=8.3,<10", "pytest-cov>=6,<8"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = ["src", "."]
 addopts = ["--strict-markers", "--strict-config", "--tb=short"]
 markers = ["unit: fast, offline tests (tests/unit)"]

@@ -14,15 +14,15 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+from prices import history_start, keyed, new_prices, recent_closes, refresh_prices, resume_points
+from schemas import LIVE_LOOKBACK_DAYS, REBASE_LOOKBACK_DAYS, FeatureGroup
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
 from secform4strategy_clients.fakes.market_data import FakeMarketData
-from src.prices import history_start, keyed, new_prices, recent_closes, refresh_prices, resume_points
-from src.schemas import LIVE_LOOKBACK_DAYS, REBASE_LOOKBACK_DAYS, FeatureGroup
 
 from tests.factories import TODAY, bars, stored
 
 if TYPE_CHECKING:
-    from src.prices import PriceBatch
+    from prices import PriceBatch
 
 #: 60 stored trading days ending before last week, then the days since (not yet stored)
 STORED_DAYS = pd.bdate_range(end=TODAY - pd.Timedelta(days=10), periods=60)

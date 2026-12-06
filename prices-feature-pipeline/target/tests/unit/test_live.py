@@ -9,11 +9,11 @@ Under test:
 import numpy as np
 import pandas as pd
 import pytest
+from helpers import daily_closes, normalize_prices
+from main import publish_inference_rows
 from pydantic import ValidationError
+from schemas import PRICE_COLUMNS, FeatureGroup, LiveScoreEvent, ReferenceData
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
-from src.helpers import daily_closes, normalize_prices
-from src.main import publish_inference_rows
-from src.schemas import PRICE_COLUMNS, FeatureGroup, LiveScoreEvent, ReferenceData
 
 from tests.factories import ny, transactions
 

@@ -43,8 +43,8 @@ resource "aws_lambda_function" "service" {
   image_config {
     entry_point = ["${each.value.directory}/.venv/bin/python", "-m", "awslambdaric"]
     command     = [each.value.handler]
-    # Flat services import from src/, package services from their directory
-    working_directory = startswith(each.value.handler, "src.") ? each.value.directory : "${each.value.directory}/src"
+    # Every service imports from src/, so the handler module resolves there
+    working_directory = "${each.value.directory}/src"
   }
 
   environment {

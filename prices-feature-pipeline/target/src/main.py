@@ -6,14 +6,11 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+from config import config
+from helpers import acceptance_day, as_of_keys, instant, load_reference, next_print, normalize_prices
+from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
-
-from src.config import config
-from src.helpers import acceptance_day, as_of_keys, instant, load_reference, next_print, normalize_prices
-from src.paths import SPEC_PATH
-from src.schemas import (
+from schemas import (
     LABEL_COLUMNS,
     MARKET_CLOSE,
     MARKET_OPEN,
@@ -23,11 +20,12 @@ from src.schemas import (
     Col,
     FeatureGroup,
 )
+from secform4strategy_clients.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.feature_store import IcebergFeatureStore
 
 if TYPE_CHECKING:
+    from schemas import ReferenceData
     from secform4strategy_clients.ports import FeatureStore
-
-    from src.schemas import ReferenceData
 
 logger = logging.getLogger(__name__)
 

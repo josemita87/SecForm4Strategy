@@ -6,7 +6,7 @@ Under test:
 
 import numpy as np
 import pandas as pd
-from src.main import known_label_mean
+from main import known_label_mean
 
 from tests.factories import ny
 
