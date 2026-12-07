@@ -2,22 +2,20 @@
 
 Under test:
     sec-feature-pipeline/scraper/src/parser.py
-    sec-feature-pipeline/scraper/src/form4.py
-    sec-feature-pipeline/scraper/src/transaction.py
+    sec-feature-pipeline/scraper/src/schemas.py
 """
 
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from form4 import Submission
 from parser import parse_filing
 from pydantic import ValidationError
+from schemas import Submission, Trade
 from secform4strategy_clients.fakes.filings import FakeFilings
 from secform4strategy_clients.ports import PermanentError
 from secform4strategy_clients.records import Filing
 from tests.paths import BOTH_HOLDINGS, FOOTNOTE_10B5_1, JOINT_FILING, OWNERSHIP_LINES, STOCK_AND_DERIVATIVE
-from transaction import Trade
 
 
 def parse(fixture: Path, text: str | None = None) -> list[dict[str, object]]:
@@ -122,8 +120,16 @@ class TestTicker:
             ('---', None),
             ('(SIRI)', 'SIRI'),
             ('NASDAQ: aapl', 'AAPL'),
-            ('BRK.B', 'BRK-B'),
-            ('brk/b', 'BRK-B'),
+            ('BRK.B', 'BRK.B'),
+            ('brk/b', 'BRK.B'),
+            ('BRK-B', 'BRK.B'),
+            ('AB-LEND', 'AB-LEND'),
+            ('CFTR-PRA', 'CFTR-PRA'),
+            ('-A', '-A'),
+            ('-1', '-1'),
+            ('--A', '--A'),
+            ('A-B-C', 'A-B-C'),
+            ('ABC-', 'ABC-'),
             ('WLY/WLYB', 'WLY'),
             ('ABC, ABCD', 'ABC'),
             ('()', None),

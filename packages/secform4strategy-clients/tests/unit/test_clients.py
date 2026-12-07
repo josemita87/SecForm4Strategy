@@ -537,7 +537,7 @@ def test_market_data_daily_bars_returns_tidy_frame(monkeypatch):
     MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
 
     out = MarketDataClient().daily_bars('AAPL', start=date(2024, 1, 1))
-    # Caller's symbol and start thread straight through to yfinance.download, with flat columns.
+    # A symbol with no share class and the start thread straight through to yfinance.download, with flat columns.
     assert captured == {
         'symbol': 'AAPL',
         'start': date(2024, 1, 1),
@@ -557,6 +557,40 @@ def test_market_data_daily_bars_returns_tidy_frame(monkeypatch):
     # The day's corporate actions pass through
     assert out['split'].tolist() == [0.0, 0.0, 2.0]
     assert out['dividend'].tolist() == [0.0, 0.25, 0.0]
+
+
+def test_market_data_respells_a_share_class_for_yahoo_but_tags_the_caller_s_symbol(monkeypatch):
+    """Yahoo writes a one-letter share class after a dash; the stored ticker keeps the caller's dot."""
+    captured = []
+
+    def _download(symbol, **kwargs):
+        captured.append(symbol)
+        return pd.DataFrame(
+            {'Open': [1.0], 'Close': [1.0], 'Adj Close': [1.0], 'Stock Splits': [0.0], 'Dividends': [0.0]},
+            index=pd.to_datetime(['2024-01-01']),
+        )
+
+    fake = types.ModuleType('yfinance')
+    fake.download = _download
+    monkeypatch.setitem(sys.modules, 'yfinance', fake)
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
+
+    out = MarketDataClient().price_histories(['BRK.B', 'AAPL', 'XYZ.LON'])
+    # Only a one-letter class is respelled; a longer suffix and a plain symbol go out unchanged
+    assert captured == ['BRK-B', 'AAPL', 'XYZ.LON']
+    # Bars are tagged with the symbol the caller asked for, so the feature-store join stays on one spelling
+    assert sorted(out['ticker'].astype(str).unique()) == ['AAPL', 'BRK.B', 'XYZ.LON']
+
+
+def test_market_data_names_the_symbol_it_sent_when_a_download_is_empty(monkeypatch):
+    """The failure names Yahoo's spelling, so a batch log line carries both it and the caller's."""
+    fake = types.ModuleType('yfinance')
+    fake.download = lambda *_args, **_kwargs: pd.DataFrame()
+    monkeypatch.setitem(sys.modules, 'yfinance', fake)
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
+
+    with pytest.raises(PermanentError, match='No price data for BRK-B'):
+        MarketDataClient().daily_bars('BRK.B')
 
 
 def test_market_data_price_histories_tags_skips_and_downcasts(monkeypatch):
