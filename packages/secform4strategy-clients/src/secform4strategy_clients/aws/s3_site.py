@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import boto3
 
-from secform4strategy_clients.aws import RETRIES, classified, read_optional
+from secform4strategy_clients.aws.errors import RETRIES, classified, read_optional
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client

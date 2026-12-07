@@ -26,8 +26,8 @@ if TYPE_CHECKING:
     from pyiceberg.expressions import BooleanExpression
     from pyiceberg.table import Table
 
-    from secform4strategy_clients.feature_groups import FeatureGroupSpec
     from secform4strategy_clients.ports import Filters
+    from secform4strategy_clients.store.feature_groups import FeatureGroupSpec
 
 
 class IcebergFeatureStore:

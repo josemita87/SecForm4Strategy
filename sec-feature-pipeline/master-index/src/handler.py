@@ -12,9 +12,9 @@ from typing import TYPE_CHECKING, Any
 
 from config import Sqs, config
 from schemas import FORM_TYPE, PollEvent, build_messages
-from secform4strategy_clients.dynamodb import DynamoSeenKeys
-from secform4strategy_clients.edgar import EdgarClient
-from secform4strategy_clients.sqs import SqsQueue
+from secform4strategy_clients.aws.dynamodb import DynamoSeenKeys
+from secform4strategy_clients.aws.sqs import SqsQueue
+from secform4strategy_clients.vendors.edgar import EdgarClient
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

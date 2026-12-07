@@ -6,7 +6,7 @@ import yaml
 from paths import SPEC_PATH
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from pydantic_settings import SettingsConfigDict
-from secform4strategy_clients.ssm_settings import SsmSettings
+from secform4strategy_clients.aws.ssm_settings import SsmSettings
 
 
 class S3Models(BaseModel):

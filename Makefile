@@ -38,7 +38,7 @@ security-scan:
 # Every spec.yaml feature-group catalog parses against the FeatureGroupSpec schema
 validate-config:
 	PYTHONPATH=$(CLIENTS_SRC) uv run python -c "import glob, pathlib; \
-	from secform4strategy_clients.feature_groups import load_feature_group_catalog as load; \
+	from secform4strategy_clients.store.feature_groups import load_feature_group_catalog as load; \
 	[print(p, sorted(load(pathlib.Path(p), 1))) for p in sorted(glob.glob('**/src/spec.yaml', recursive=True))]"
 # Unit tests run per project in its own environment; projects without test files yet are skipped
 test-unit:

@@ -11,11 +11,11 @@ from config import Kafka, Sqs, config
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
 from schemas import Col
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
-from secform4strategy_clients.messaging import KafkaClient
+from secform4strategy_clients.aws.sqs import SqsQueue
 from secform4strategy_clients.ports import RetryableError
-from secform4strategy_clients.sqs import SqsQueue
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
+from secform4strategy_clients.vendors.kafka import KafkaClient
 
 if TYPE_CHECKING:
     from schemas import FeatureGroup

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 import boto3
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource
 
-from secform4strategy_clients.aws import RETRIES, classified
+from secform4strategy_clients.aws.errors import RETRIES, classified
 from secform4strategy_clients.ports import PermanentError
 
 if TYPE_CHECKING:

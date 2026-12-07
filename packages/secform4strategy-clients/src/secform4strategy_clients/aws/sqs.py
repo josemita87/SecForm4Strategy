@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, NamedTuple
 import boto3
 from botocore.config import Config
 
-from secform4strategy_clients.aws import RETRIES, classified
+from secform4strategy_clients.aws.errors import RETRIES, classified
 from secform4strategy_clients.ports import PermanentError, RetryableError
 from secform4strategy_clients.records import Message, QueueDepth
 

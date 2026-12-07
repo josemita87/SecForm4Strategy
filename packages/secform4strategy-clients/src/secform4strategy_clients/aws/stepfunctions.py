@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 import boto3
 
-from secform4strategy_clients.aws import RETRIES, classified
+from secform4strategy_clients.aws.errors import RETRIES, classified
 from secform4strategy_clients.records import Execution, ExecutionSummary, HistoryEvent
 
 if TYPE_CHECKING:

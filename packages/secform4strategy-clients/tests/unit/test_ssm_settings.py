@@ -1,15 +1,15 @@
 """Settings read the SSM parameters SSM_PARAMETERS names, and nothing without it.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/ssm_settings.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/ssm_settings.py
 """
 
 import boto3
 import pytest
 from botocore.stub import Stubber
 from pydantic import SecretStr
+from secform4strategy_clients.aws.ssm_settings import SsmSettings, parameter_values
 from secform4strategy_clients.ports import PermanentError
-from secform4strategy_clients.ssm_settings import SsmSettings, parameter_values
 
 
 class Settings(SsmSettings):

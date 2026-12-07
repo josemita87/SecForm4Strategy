@@ -1,7 +1,7 @@
 """SQS queues carry JSON bodies in batches of 10, and SQS failures surface as the port's two errors.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/sqs.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/sqs.py
 """
 
 import json
@@ -9,9 +9,9 @@ from collections.abc import Iterator
 
 import pytest
 from botocore.stub import ANY, Stubber
+from secform4strategy_clients.aws.sqs import SqsQueue, SqsReceipt
 from secform4strategy_clients.ports import PermanentError, RetryableError
 from secform4strategy_clients.records import KeyedMessage, Message, QueueDepth
-from secform4strategy_clients.sqs import SqsQueue, SqsReceipt
 
 URL = 'https://sqs.us-east-1.amazonaws.com/100118195151/tmi'
 

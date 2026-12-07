@@ -1,7 +1,7 @@
 """Lambda metrics come back per function from one GetMetricData call.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/cloudwatch.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/cloudwatch.py
 """
 
 from collections.abc import Iterator
@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 from botocore.stub import ANY, Stubber
-from secform4strategy_clients.cloudwatch import CloudWatchMetrics
+from secform4strategy_clients.aws.cloudwatch import CloudWatchMetrics
 from secform4strategy_clients.records import FunctionMetrics
 
 T0 = datetime(2026, 11, 23, 15, 0, tzinfo=UTC)

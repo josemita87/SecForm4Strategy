@@ -41,7 +41,7 @@ Services that depend on the shared clients package build with the repo root as c
 
 ## Shared clients package
 
-`packages/secform4strategy-clients` is installed editable in every service (`editable = true` in `[tool.uv.sources]`), so a local environment always runs the package source; a non-editable install keeps a stale copy until the lockfile changes. It has no hard dependencies. Every SDK sits behind an extra and is imported at the top of its one client module, so a service installs and imports only the client modules it uses; the package `__init__` imports nothing. Its `requires-python` range is permissive because each service resolves the package against its own interpreter.
+`packages/secform4strategy-clients` is installed editable in every service (`editable = true` in `[tool.uv.sources]`), so a local environment always runs the package source; a non-editable install keeps a stale copy until the lockfile changes. It has no hard dependencies. Every SDK sits behind an extra and is imported at the top of its one client module, so a service installs and imports only the client modules it uses; the package `__init__` imports nothing. The client modules are grouped by provider in `aws`, `vendors` and `store`, each named after the service it wraps; `ports`, `records` and `filings` stay at the package root. Its `requires-python` range is permissive because each service resolves the package against its own interpreter.
 
 Services depend on the Protocols in `secform4strategy_clients.ports`, never on concrete clients; each `main.py` builds the clients from config and passes them in.
 

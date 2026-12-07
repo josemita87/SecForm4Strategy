@@ -9,7 +9,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from prices import recent_closes
-from secform4strategy_clients.market_data import MarketDataClient
+from secform4strategy_clients.vendors.yfinance import MarketDataClient
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 from pydantic_settings import SettingsConfigDict
-from secform4strategy_clients.ssm_settings import SsmSettings
+from secform4strategy_clients.aws.ssm_settings import SsmSettings
 
 
 class Kafka(BaseModel):

@@ -112,7 +112,7 @@ strict = true
 runtime-evaluated-base-classes = [
   "pydantic.BaseModel",
   "pydantic_settings.BaseSettings",
-  "secform4strategy_clients.ssm_settings.SsmSettings",
+  "secform4strategy_clients.aws.ssm_settings.SsmSettings",
 ]
 runtime-evaluated-decorators = [
   "dataclasses.dataclass",

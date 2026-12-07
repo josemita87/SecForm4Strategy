@@ -16,8 +16,8 @@ from main import publish_inference_rows
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
 from schemas import TRANSACTION_COLUMNS, Col, FeatureGroup, LiveScoreEvent
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

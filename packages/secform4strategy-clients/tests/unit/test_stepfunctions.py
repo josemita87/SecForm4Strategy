@@ -1,7 +1,7 @@
 """Step Functions executions and histories come back as records.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/stepfunctions.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/stepfunctions.py
 """
 
 from collections.abc import Iterator
@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 
 import pytest
 from botocore.stub import Stubber
+from secform4strategy_clients.aws.stepfunctions import StepFunctions
 from secform4strategy_clients.records import HistoryEvent
-from secform4strategy_clients.stepfunctions import StepFunctions
 
 T0 = datetime(2026, 11, 23, 15, 0, tzinfo=UTC)
 

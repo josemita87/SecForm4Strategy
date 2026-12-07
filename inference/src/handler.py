@@ -17,11 +17,11 @@ from paths import SPEC_PATH
 from predictions import prediction_records, write_predictions
 from pyiceberg.catalog import load_catalog
 from schemas import Col, FeatureGroup, OrderOutcome, OrderSpec, ScoringRun, Source
-from secform4strategy_clients.broker import AlpacaClient
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
+from secform4strategy_clients.aws.s3_model_store import S3ModelStore
 from secform4strategy_clients.ports import RetryableError
-from secform4strategy_clients.s3_model_store import S3ModelStore
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
+from secform4strategy_clients.vendors.alpaca import AlpacaClient
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

@@ -1,7 +1,7 @@
 """Models are saved to versioned S3 folders, promoted by a pointer, and loaded through it.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/s3_model_store.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/s3_model_store.py
 """
 
 import json
@@ -13,10 +13,10 @@ import joblib
 import pytest
 from botocore.response import StreamingBody
 from botocore.stub import ANY, Stubber
-from secform4strategy_clients.model_store import METADATA
+from secform4strategy_clients.aws.s3_model_store import S3ModelStore
 from secform4strategy_clients.ports import PermanentError, RetryableError
 from secform4strategy_clients.records import ModelMetadata, Scores
-from secform4strategy_clients.s3_model_store import S3ModelStore
+from secform4strategy_clients.store.model_store import METADATA
 
 METADATA_RECORD = ModelMetadata(
     trained_at=datetime(2026, 11, 13, 6, 0, tzinfo=UTC),

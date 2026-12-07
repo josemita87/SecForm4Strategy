@@ -18,17 +18,17 @@ from paths import SPEC_PATH
 from publisher import due, publish
 from pyiceberg.catalog import load_catalog
 from schemas import Mode, Section, file_name
-from secform4strategy_clients.broker import AlpacaClient
-from secform4strategy_clients.cloudwatch import CloudWatchMetrics
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
-from secform4strategy_clients.market_data import MarketDataClient
+from secform4strategy_clients.aws.cloudwatch import CloudWatchMetrics
+from secform4strategy_clients.aws.s3_model_store import S3ModelStore
+from secform4strategy_clients.aws.s3_site import S3Site
+from secform4strategy_clients.aws.scheduler import Scheduler
+from secform4strategy_clients.aws.sqs import SqsQueue
+from secform4strategy_clients.aws.stepfunctions import StepFunctions
 from secform4strategy_clients.ports import PermanentError, RetryableError
-from secform4strategy_clients.s3_model_store import S3ModelStore
-from secform4strategy_clients.s3_site import S3Site
-from secform4strategy_clients.scheduler import Scheduler
-from secform4strategy_clients.sqs import SqsQueue
-from secform4strategy_clients.stepfunctions import StepFunctions
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
+from secform4strategy_clients.vendors.alpaca import AlpacaClient
+from secform4strategy_clients.vendors.yfinance import MarketDataClient
 
 if TYPE_CHECKING:
     from publisher import Outcome

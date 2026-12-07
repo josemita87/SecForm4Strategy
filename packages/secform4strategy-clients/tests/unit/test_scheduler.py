@@ -1,14 +1,14 @@
 """A schedule is on only when it exists and is enabled.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/scheduler.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/scheduler.py
 """
 
 from collections.abc import Iterator
 
 import pytest
 from botocore.stub import Stubber
-from secform4strategy_clients.scheduler import Scheduler
+from secform4strategy_clients.aws.scheduler import Scheduler
 
 
 @pytest.fixture

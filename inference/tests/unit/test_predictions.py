@@ -18,9 +18,9 @@ from predictions import prediction_records, write_predictions
 from pyiceberg.catalog.sql import SqlCatalog
 from schemas import OrderOutcome, ScoringRun, Source
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
-from secform4strategy_clients.feature_groups import FeatureGroupSpec
-from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.ports import RetryableError
+from secform4strategy_clients.store.feature_groups import FeatureGroupSpec
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
 from sklearn.pipeline import Pipeline
 
 SCORED = pd.DataFrame(
