@@ -20,8 +20,8 @@ from schemas import (
     Col,
     FeatureGroup,
 )
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
 
 if TYPE_CHECKING:
     from schemas import ReferenceData

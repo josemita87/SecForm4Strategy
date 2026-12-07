@@ -1,14 +1,14 @@
 """Site data files are written as uncached JSON, and a missing file reads as None.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/s3_site.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/s3_site.py
 """
 
 from collections.abc import Iterator
 
 import pytest
 from botocore.stub import Stubber
-from secform4strategy_clients.s3_site import S3Site
+from secform4strategy_clients.aws.s3_site import S3Site
 
 
 @pytest.fixture

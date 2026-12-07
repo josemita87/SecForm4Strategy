@@ -14,12 +14,12 @@ from main import store
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
 from schemas import Col
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
-from secform4strategy_clients.lambda_sqs import batch_failures, sqs_messages
+from secform4strategy_clients.aws.lambda_events import batch_failures, sqs_messages
+from secform4strategy_clients.aws.sqs import SqsQueue
 from secform4strategy_clients.ports import RetryableError
 from secform4strategy_clients.records import KeyedMessage
-from secform4strategy_clients.sqs import SqsQueue
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

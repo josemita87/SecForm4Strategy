@@ -7,8 +7,8 @@ from dotenv import load_dotenv
 from paths import CSV_PATH, LOG_PATH, MODEL_PATH
 from pydantic import BaseModel, Field, SecretStr
 from pydantic_settings import SettingsConfigDict
+from secform4strategy_clients.aws.ssm_settings import SsmSettings
 from secform4strategy_clients.ports import OrderType, Side, TimeInForce
-from secform4strategy_clients.ssm_settings import SsmSettings
 
 load_dotenv('.env')
 load_dotenv('.credentials.env')

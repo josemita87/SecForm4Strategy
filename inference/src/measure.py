@@ -15,11 +15,11 @@ from performance import measure
 from pyiceberg.catalog import load_catalog
 from pyiceberg.exceptions import NoSuchTableError
 from schemas import Col, FeatureGroup, Source
-from secform4strategy_clients.broker import AlpacaClient
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
-from secform4strategy_clients.model_store import LocalModelStore
-from secform4strategy_clients.s3_model_store import S3ModelStore
+from secform4strategy_clients.aws.s3_model_store import S3ModelStore
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
+from secform4strategy_clients.store.model_store import LocalModelStore
+from secform4strategy_clients.vendors.alpaca import AlpacaClient
 
 if TYPE_CHECKING:
     from performance import LivePerformance

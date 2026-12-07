@@ -11,9 +11,9 @@ from typing import TYPE_CHECKING, Any
 
 from config import Sqs, config
 from main import scrape
-from secform4strategy_clients.edgar import EdgarClient
-from secform4strategy_clients.lambda_sqs import batch_failures, sqs_messages
-from secform4strategy_clients.sqs import SqsQueue
+from secform4strategy_clients.aws.lambda_events import batch_failures, sqs_messages
+from secform4strategy_clients.aws.sqs import SqsQueue
+from secform4strategy_clients.vendors.edgar import EdgarClient
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

@@ -1,15 +1,15 @@
 """Models are saved to versioned local folders, and promoting one copies it to the path loads read.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/model_store.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/store/model_store.py
 """
 
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from secform4strategy_clients.model_store import LocalModelStore
 from secform4strategy_clients.records import CutoffShorts, ModelMetadata, Scores
+from secform4strategy_clients.store.model_store import LocalModelStore
 
 METADATA_RECORD = ModelMetadata(
     trained_at=datetime(2026, 11, 13, 6, 0, tzinfo=UTC),

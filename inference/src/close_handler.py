@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, Any
 from closing import ClosingSpec, close_due
 from config import config
 from schemas import OrderOutcome
-from secform4strategy_clients.broker import AlpacaClient
 from secform4strategy_clients.ports import RetryableError
+from secform4strategy_clients.vendors.alpaca import AlpacaClient
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

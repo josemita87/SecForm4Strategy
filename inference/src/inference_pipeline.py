@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, NamedTuple
 import pandas as pd
 import sklearn
 from schemas import Col, OrderOutcome
-from secform4strategy_clients.model_store import version_of
 from secform4strategy_clients.ports import PermanentError, RetryableError, UntradableError
+from secform4strategy_clients.store.model_store import version_of
 
 if TYPE_CHECKING:
     from collections.abc import Sequence

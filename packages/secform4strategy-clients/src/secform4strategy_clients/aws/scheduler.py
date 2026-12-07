@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import boto3
 
-from secform4strategy_clients.aws import RETRIES, classified
+from secform4strategy_clients.aws.errors import RETRIES, classified
 
 if TYPE_CHECKING:
     from mypy_boto3_scheduler import EventBridgeSchedulerClient

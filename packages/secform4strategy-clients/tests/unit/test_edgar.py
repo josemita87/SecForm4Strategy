@@ -1,7 +1,7 @@
 """EDGAR answers become filings or one of the two error classes; transient answers are retried.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/edgar.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/vendors/edgar.py
 """
 
 import time
@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
-from secform4strategy_clients.edgar import EdgarClient
 from secform4strategy_clients.ports import PermanentError, RetryableError
+from secform4strategy_clients.vendors.edgar import EdgarClient
 
 URL = 'https://www.sec.gov/Archives/edgar/data/1/a.txt'
 

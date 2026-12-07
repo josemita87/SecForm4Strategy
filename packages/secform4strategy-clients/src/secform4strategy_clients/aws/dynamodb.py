@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import boto3
 
-from secform4strategy_clients.aws import RETRIES, classified
+from secform4strategy_clients.aws.errors import RETRIES, classified
 from secform4strategy_clients.ports import RetryableError
 
 if TYPE_CHECKING:

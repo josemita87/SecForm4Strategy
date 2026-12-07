@@ -177,7 +177,7 @@ def _install_fake_alpaca(monkeypatch, outcomes):
 
 def _alpaca(monkeypatch, outcomes):
     calls = _install_fake_alpaca(monkeypatch, outcomes)
-    client = _fresh(monkeypatch, 'broker').AlpacaClient(
+    client = _fresh(monkeypatch, 'vendors.alpaca').AlpacaClient(
         api_key=SecretStr('k'), api_secret=SecretStr('s'), base_url='https://paper-api.alpaca.markets'
     )
     return client, calls
@@ -208,7 +208,9 @@ def test_alpaca_threads_credentials_and_places_order_with_its_client_id(monkeypa
 def test_alpaca_refuses_a_non_paper_url(monkeypatch, base_url):
     calls = _install_fake_alpaca(monkeypatch, [])
     with pytest.raises(ValueError, match='only paper trading'):
-        _fresh(monkeypatch, 'broker').AlpacaClient(api_key=SecretStr('k'), api_secret=SecretStr('s'), base_url=base_url)
+        _fresh(monkeypatch, 'vendors.alpaca').AlpacaClient(
+            api_key=SecretStr('k'), api_secret=SecretStr('s'), base_url=base_url
+        )
     assert calls['client'] == {}
 
 
@@ -404,7 +406,7 @@ def test_kafka_receive_returns_raw_bodies_until_a_poll_is_empty(monkeypatch):
     # A 'date' field stays a raw string: the client must not parse it.
     msgs = [_FakeMessage(b'{"a": 1, "date": "2026-01-01"}', offset=5), _FakeMessage(b'{"a": 2}', offset=6)]
     holder = _install_fake_kafka(monkeypatch, msgs)
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(
         broker_address='b:9092', consumer_group='g', auto_offset_reset='earliest'
     )
     assert holder['app'].kwargs['broker_address'] == 'b:9092'
@@ -421,7 +423,7 @@ def test_kafka_receive_returns_raw_bodies_until_a_poll_is_empty(monkeypatch):
 
 def test_kafka_receive_stops_at_max_messages(monkeypatch):
     _install_fake_kafka(monkeypatch, [_FakeMessage(b'{"a": 1}'), _FakeMessage(b'{"a": 2}'), _FakeMessage(b'{"a": 3}')])
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
     assert [m.body for m in client.receive('td', max_messages=2, wait_seconds=1)] == [{'a': 1}, {'a': 2}]
     assert [m.body for m in client.receive('td', max_messages=2, wait_seconds=1)] == [{'a': 3}]
 
@@ -432,7 +434,7 @@ def test_kafka_receive_raises_a_broker_error(monkeypatch):
             return 'broker transport failure'
 
     _install_fake_kafka(monkeypatch, [_ErrorEvent(b'')])
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
     with pytest.raises(RuntimeError, match='broker transport failure'):
         client.receive('td', max_messages=10, wait_seconds=1)
 
@@ -444,7 +446,7 @@ def test_kafka_ack_commits_past_the_highest_offset_per_partition(monkeypatch):
         _FakeMessage(b'{}', offset=2, partition=1),
     ]
     holder = _install_fake_kafka(monkeypatch, msgs)
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
 
     client.ack('td', client.receive('td', max_messages=10, wait_seconds=1))
     assert holder['app'].consumer.committed == [('td', 0, 8), ('td', 1, 3)]
@@ -455,7 +457,7 @@ def test_kafka_ack_commits_past_the_highest_offset_per_partition(monkeypatch):
 def test_kafka_ack_stops_at_the_first_unacked_message_and_seeks_back_to_it(monkeypatch):
     msgs = [_FakeMessage(b'{}', offset=offset) for offset in (4, 5, 6)]
     holder = _install_fake_kafka(monkeypatch, msgs)
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
 
     first, _, last = client.receive('td', max_messages=10, wait_seconds=1)
     client.ack('td', [first, last])
@@ -465,7 +467,7 @@ def test_kafka_ack_stops_at_the_first_unacked_message_and_seeks_back_to_it(monke
 
 def test_kafka_ack_rejects_a_message_not_received_since_the_last_ack(monkeypatch):
     _install_fake_kafka(monkeypatch, [_FakeMessage(b'{}', offset=1)])
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
     received = client.receive('td', max_messages=10, wait_seconds=1)
     client.ack('td', received)
     with pytest.raises(ValueError, match='since the last ack'):
@@ -475,7 +477,7 @@ def test_kafka_ack_rejects_a_message_not_received_since_the_last_ack(monkeypatch
 def test_kafka_drops_a_message_that_is_not_json_and_counts_it_as_acked(monkeypatch):
     msgs = [_FakeMessage(b'not json', offset=3), _FakeMessage(b'{"a": 1}', offset=4)]
     holder = _install_fake_kafka(monkeypatch, msgs)
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
 
     received = client.receive('td', max_messages=10, wait_seconds=1)
     assert [m.body for m in received] == [{'a': 1}]
@@ -485,7 +487,7 @@ def test_kafka_drops_a_message_that_is_not_json_and_counts_it_as_acked(monkeypat
 
 def test_kafka_ack_raises_when_a_partition_fails_to_commit(monkeypatch):
     holder = _install_fake_kafka(monkeypatch, [_FakeMessage(b'{}', offset=1)])
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
     received = client.receive('td', max_messages=10, wait_seconds=1)
     holder['app'].consumer.commit = lambda **_: [types.SimpleNamespace(error='rebalanced')]
     with pytest.raises(RuntimeError, match='Commit failed'):
@@ -494,7 +496,7 @@ def test_kafka_ack_raises_when_a_partition_fails_to_commit(monkeypatch):
 
 def test_kafka_close_closes_the_consumers(monkeypatch):
     holder = _install_fake_kafka(monkeypatch, [])
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b', consumer_group='g')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b', consumer_group='g')
     client.receive('td', max_messages=1, wait_seconds=1)
     client.close()
     assert holder['app'].consumer.closed is True
@@ -502,7 +504,7 @@ def test_kafka_close_closes_the_consumers(monkeypatch):
 
 def test_kafka_send_serializes_and_flushes(monkeypatch):
     holder = _install_fake_kafka(monkeypatch, [])
-    client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b:9092')
+    client = _fresh(monkeypatch, 'vendors.kafka').KafkaClient(broker_address='b:9092')
     client.send('out', [KeyedMessage('k1', {'a': 1}), KeyedMessage('k2', {'a': 2})])
     producer = holder['app'].producer
     assert producer.flushed == 1
@@ -532,7 +534,7 @@ def test_market_data_daily_bars_returns_tidy_frame(monkeypatch):
     fake.download = _download
     monkeypatch.setitem(sys.modules, 'yfinance', fake)
 
-    MarketDataClient = _fresh(monkeypatch, 'market_data').MarketDataClient
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
 
     out = MarketDataClient().daily_bars('AAPL', start=date(2024, 1, 1))
     # Caller's symbol and start thread straight through to yfinance.download, with flat columns.
@@ -580,7 +582,7 @@ def test_market_data_price_histories_tags_skips_and_downcasts(monkeypatch):
     fake.download = _download
     monkeypatch.setitem(sys.modules, 'yfinance', fake)
 
-    MarketDataClient = _fresh(monkeypatch, 'market_data').MarketDataClient
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
 
     out = MarketDataClient().price_histories(['AAPL', 'BAD', 'MSFT'], starts={'AAPL': date(2024, 1, 1)})
 
@@ -605,7 +607,7 @@ def test_market_data_price_histories_empty_when_all_fail(monkeypatch):
     fake.download = _download
     monkeypatch.setitem(sys.modules, 'yfinance', fake)
 
-    MarketDataClient = _fresh(monkeypatch, 'market_data').MarketDataClient
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
 
     out = MarketDataClient().price_histories(['BAD'])
     assert list(out.columns) == ['date', 'open', 'close', 'close_as_traded', 'split', 'dividend', 'ticker']
@@ -614,7 +616,7 @@ def test_market_data_price_histories_empty_when_all_fail(monkeypatch):
 
 # --- load_feature_group_catalog ---
 def test_load_feature_group_catalog_injects_version_and_defaults_name(tmp_path):
-    from secform4strategy_clients.feature_groups import FeatureGroupSpec, load_feature_group_catalog
+    from secform4strategy_clients.store.feature_groups import FeatureGroupSpec, load_feature_group_catalog
 
     spec = tmp_path / 'spec.yaml'
     spec.write_text(

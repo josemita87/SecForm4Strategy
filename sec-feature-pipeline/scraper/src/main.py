@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING
 from config import Kafka, Sqs, config
 from parser import parse_filing
 from pydantic import ValidationError
-from secform4strategy_clients.edgar import EdgarClient
+from secform4strategy_clients.aws.sqs import SqsQueue
 from secform4strategy_clients.filings import FilingMessage
-from secform4strategy_clients.messaging import KafkaClient
 from secform4strategy_clients.ports import PermanentError, RetryableError
 from secform4strategy_clients.records import KeyedMessage
-from secform4strategy_clients.sqs import SqsQueue
+from secform4strategy_clients.vendors.edgar import EdgarClient
+from secform4strategy_clients.vendors.kafka import KafkaClient
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import Filings, MessageQueue

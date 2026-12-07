@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Any
 import boto3
 import joblib
 
-from secform4strategy_clients.aws import RETRIES, classified, read_optional
-from secform4strategy_clients.model_store import METADATA, version_of
+from secform4strategy_clients.aws.errors import RETRIES, classified, read_optional
+from secform4strategy_clients.store.model_store import METADATA, version_of
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client

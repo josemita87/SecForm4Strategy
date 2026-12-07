@@ -1,12 +1,12 @@
 """SQS events become messages, and unfinished messages become the batch failures Lambda redelivers.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/lambda_sqs.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/lambda_events.py
 """
 
 import json
 
-from secform4strategy_clients.lambda_sqs import batch_failures, sqs_messages
+from secform4strategy_clients.aws.lambda_events import batch_failures, sqs_messages
 from secform4strategy_clients.records import Message
 
 

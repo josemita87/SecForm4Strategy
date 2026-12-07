@@ -10,9 +10,9 @@ from paths import SPEC_PATH
 from prices import refresh_prices
 from pyiceberg.catalog import load_catalog
 from schemas import Col, FeatureGroup
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
-from secform4strategy_clients.market_data import MarketDataClient
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
+from secform4strategy_clients.vendors.yfinance import MarketDataClient
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import FeatureStore

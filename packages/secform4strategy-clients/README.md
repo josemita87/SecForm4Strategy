@@ -13,25 +13,33 @@ Every SDK lives behind an optional dependency ("extra") and is imported at the t
 of its one client module; the package `__init__` imports nothing, so a service only
 needs the extras of the client modules it imports:
 
+Modules are grouped by provider: `aws` for the boto3 clients and the error
+classification they share, `vendors` for the external services the system reads and
+writes, `store` for the feature store and the model store. `ports`, `records` and
+`filings` stay at the top: they name the contract, not a client.
+
 One client per external service (e.g. a single `KafkaClient` covers both
-consuming and producing — not separate consumer/producer classes):
+consuming and producing — not separate consumer/producer classes). One service still
+gets two modules where each implements a different port behind a different extra:
+`S3ModelStore` needs `joblib`, `S3Site` needs only `boto3`, so the site publisher
+installs neither the other's SDK:
 
 | Client | Module | Extra | SDK |
 | --- | --- | --- | --- |
-| `IcebergFeatureStore` | `secform4strategy_clients.feature_store` (catalog: `feature_groups`) | `feature-store` | `pyiceberg` |
-| `AlpacaClient` (orders and account reads) | `secform4strategy_clients.broker` | `broker` | `alpaca-py` |
-| `KafkaClient` | `secform4strategy_clients.messaging` | `messaging` | `quixstreams` |
-| `SqsQueue` (messages and queue depths) | `secform4strategy_clients.sqs` | `aws` | `boto3` |
-| `DynamoSeenKeys` | `secform4strategy_clients.dynamodb` | `aws` | `boto3` |
-| `SsmSettings` (settings base reading SSM parameters on Lambda) | `secform4strategy_clients.ssm_settings` | `aws` | `boto3`, `pydantic-settings` |
-| `EdgarClient` | `secform4strategy_clients.edgar` | `edgar` | `httpx` |
-| `MarketDataClient` | `secform4strategy_clients.market_data` | `market-data` | `yfinance` |
-| `LocalModelStore` | `secform4strategy_clients.model_store` | `model-store` | `joblib` |
-| `S3ModelStore` | `secform4strategy_clients.s3_model_store` | `model-store`, `aws` | `joblib`, `boto3` |
-| `StepFunctions` | `secform4strategy_clients.stepfunctions` | `stepfunctions` | `boto3` |
-| `Scheduler` | `secform4strategy_clients.scheduler` | `scheduler` | `boto3` |
-| `CloudWatchMetrics` | `secform4strategy_clients.cloudwatch` | `cloudwatch` | `boto3` |
-| `S3Site` (a static site's JSON data files) | `secform4strategy_clients.s3_site` | `s3-site` | `boto3` |
+| `IcebergFeatureStore` | `secform4strategy_clients.store.feature_store` (catalog: `feature_groups`) | `feature-store` | `pyiceberg` |
+| `AlpacaClient` (orders and account reads) | `secform4strategy_clients.vendors.alpaca` | `broker` | `alpaca-py` |
+| `KafkaClient` | `secform4strategy_clients.vendors.kafka` | `messaging` | `quixstreams` |
+| `SqsQueue` (messages and queue depths) | `secform4strategy_clients.aws.sqs` | `aws` | `boto3` |
+| `DynamoSeenKeys` | `secform4strategy_clients.aws.dynamodb` | `aws` | `boto3` |
+| `SsmSettings` (settings base reading SSM parameters on Lambda) | `secform4strategy_clients.aws.ssm_settings` | `aws` | `boto3`, `pydantic-settings` |
+| `EdgarClient` | `secform4strategy_clients.vendors.edgar` | `edgar` | `httpx` |
+| `MarketDataClient` | `secform4strategy_clients.vendors.yfinance` | `market-data` | `yfinance` |
+| `LocalModelStore` | `secform4strategy_clients.store.model_store` | `model-store` | `joblib` |
+| `S3ModelStore` | `secform4strategy_clients.aws.s3_model_store` | `model-store`, `aws` | `joblib`, `boto3` |
+| `StepFunctions` | `secform4strategy_clients.aws.stepfunctions` | `stepfunctions` | `boto3` |
+| `Scheduler` | `secform4strategy_clients.aws.scheduler` | `scheduler` | `boto3` |
+| `CloudWatchMetrics` | `secform4strategy_clients.aws.cloudwatch` | `cloudwatch` | `boto3` |
+| `S3Site` (a static site's JSON data files) | `secform4strategy_clients.aws.s3_site` | `s3-site` | `boto3` |
 
 The site publisher is the only service that uses `StepFunctions`, `Scheduler`, `CloudWatchMetrics`, `S3Site` and the read methods of `AlpacaClient`, `SqsQueue`, `S3ModelStore` and `IcebergFeatureStore`.
 
@@ -85,8 +93,8 @@ secform4strategy-clients = { path = "../../packages/secform4strategy-clients", e
 from pathlib import Path
 
 from pyiceberg.catalog import load_catalog
-from secform4strategy_clients.feature_groups import load_feature_group_catalog
-from secform4strategy_clients.feature_store import IcebergFeatureStore
+from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
 
 fs = IcebergFeatureStore(
     load_catalog('default'), 'secform4strategy', load_feature_group_catalog(Path('spec.yaml'), version=1)

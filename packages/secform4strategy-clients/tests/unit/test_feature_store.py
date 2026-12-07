@@ -4,7 +4,7 @@ A push that loses a commit race to another writer upserts again on the new snaps
 both wrote is kept once. An append adds rows without matching stored keys, and one that loses a race appends again.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/feature_store.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/store/feature_store.py
     packages/secform4strategy-clients/src/secform4strategy_clients/fakes/feature_store.py
 """
 
@@ -18,9 +18,9 @@ import pyarrow as pa
 import pytest
 from pyiceberg.catalog.sql import SqlCatalog
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
-from secform4strategy_clients.feature_groups import FeatureGroupSpec
-from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.ports import RetryableError
+from secform4strategy_clients.store.feature_groups import FeatureGroupSpec
+from secform4strategy_clients.store.feature_store import IcebergFeatureStore
 
 if TYPE_CHECKING:
     from pyiceberg.schema import Schema

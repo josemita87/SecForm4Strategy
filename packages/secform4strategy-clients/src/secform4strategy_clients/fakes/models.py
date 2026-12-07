@@ -3,8 +3,8 @@
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from secform4strategy_clients.model_store import version_of
 from secform4strategy_clients.records import ModelMetadata
+from secform4strategy_clients.store.model_store import version_of
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import ModelStore

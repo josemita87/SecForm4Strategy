@@ -1,14 +1,14 @@
 """Keys are looked up and recorded in DynamoDB in batches; unprocessed ones are sent again.
 
 Under test:
-    packages/secform4strategy-clients/src/secform4strategy_clients/dynamodb.py
+    packages/secform4strategy-clients/src/secform4strategy_clients/aws/dynamodb.py
 """
 
 from collections.abc import Iterator
 
 import pytest
 from botocore.stub import ANY, Stubber
-from secform4strategy_clients.dynamodb import DynamoSeenKeys
+from secform4strategy_clients.aws.dynamodb import DynamoSeenKeys
 from secform4strategy_clients.ports import PermanentError
 
 TABLE = 'seen'
@@ -19,7 +19,7 @@ def seen(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[DynamoSeenKeys, Stub
     """A seen-keys table whose client answers from a stubber, which must use every answer it is given."""
     monkeypatch.setenv('AWS_ACCESS_KEY_ID', 'test')
     monkeypatch.setenv('AWS_SECRET_ACCESS_KEY', 'test')
-    monkeypatch.setattr('secform4strategy_clients.dynamodb.time.sleep', lambda _: None)
+    monkeypatch.setattr('secform4strategy_clients.aws.dynamodb.time.sleep', lambda _: None)
     table = DynamoSeenKeys('us-east-1', TABLE, ttl_seconds=60)
     with Stubber(table.dynamodb) as stubber:
         yield table, stubber
