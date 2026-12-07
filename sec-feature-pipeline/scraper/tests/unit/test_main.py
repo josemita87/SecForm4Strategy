@@ -79,6 +79,10 @@ class TestReadFiling:
     def test_a_malformed_message_is_skipped(self) -> None:
         assert read_filing(Message({'file_path': 'x.txt'}, receipt=None), None) is None
 
+    def test_a_filing_time_without_an_offset_is_skipped_not_raised(self) -> None:
+        body = message('naive').body | {'filed_at': '2026-11-01T10:15:02'}
+        assert read_filing(Message(body, receipt=None), timedelta(days=1)) is None
+
 
 class TestScrape:
     """Each message is finished, or left unfinished so the queue delivers it again."""

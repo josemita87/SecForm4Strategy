@@ -7,18 +7,17 @@ import time
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from itertools import batched
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
-import xxhash
 from config import Kafka, Sqs, config
-from schemas import FORM_TYPE
+from schemas import FORM_TYPE, build_messages
 from secform4strategy_clients.edgar import EdgarClient
 from secform4strategy_clients.messaging import KafkaClient
 from secform4strategy_clients.ports import PermanentError, RetryableError
 from secform4strategy_clients.sqs import SqsQueue
 
 if TYPE_CHECKING:
-    from secform4strategy_clients.ports import Filings, MessageQueue, SeenKeys
+    from secform4strategy_clients.ports import Filings, MessageQueue
     from secform4strategy_clients.records import Filing
 
 logger = logging.getLogger(__name__)
@@ -31,29 +30,15 @@ logging.basicConfig(
 logging.getLogger('httpx').setLevel(logging.WARNING)
 
 
-def build_messages(filings: Iterable[Filing]) -> tuple[tuple[str, dict[str, str]], ...]:
-    """Key filings as ``(key, record)`` messages.
+class Quarter(NamedTuple):
+    """One calendar quarter, as EDGAR names a master index."""
 
-    ``filed_at`` (ISO 8601) has the precision its source gives: the feed's time for live
-    filings, the filing day for the master index.
-
-    Args:
-        filings: The filings to publish.
-
-    Returns:
-        One message per filing, keyed by a hash of its accession.
-    """
-    return tuple(
-        (
-            xxhash.xxh64(filing.accession).hexdigest(),
-            {'accession': filing.accession, 'file_path': filing.file_path, 'filed_at': filing.filed_at.isoformat()},
-        )
-        for filing in filings
-    )
+    year: int
+    quarter: int
 
 
-def quarters_between(start: date, end: date) -> tuple[tuple[int, int], ...]:
-    """Return every ``(year, quarter)`` from ``start``'s quarter to ``end``'s, oldest first.
+def quarters_between(start: date, end: date) -> tuple[Quarter, ...]:
+    """Return every quarter from ``start``'s to ``end``'s, oldest first.
 
     Args:
         start: A day in the first quarter.
@@ -63,7 +48,7 @@ def quarters_between(start: date, end: date) -> tuple[tuple[int, int], ...]:
         The quarters in order; empty if ``start`` is after ``end``.
     """
     first, last = (day.year * 4 + (day.month - 1) // 3 for day in (start, end))
-    return tuple((index // 4, index % 4 + 1) for index in range(first, last + 1))
+    return tuple(Quarter(index // 4, index % 4 + 1) for index in range(first, last + 1))
 
 
 def filed_since(filings: Iterable[Filing], since: date | None) -> list[Filing]:
@@ -77,28 +62,6 @@ def filed_since(filings: Iterable[Filing], since: date | None) -> list[Filing]:
         The kept filings, in their original order.
     """
     return [filing for filing in filings if since is None or filing.filed_at.date() >= since]
-
-
-def publish_new(filings: Iterable[Filing], seen: SeenKeys, queue: MessageQueue, output: str) -> int:
-    """Send the filings ``seen`` does not hold to ``output``, then record them.
-
-    Recording after sending means a failed send leaves the filings unrecorded, so the next poll
-    sends them again; a failed record sends them twice, which the upserts and order IDs downstream absorb.
-
-    Args:
-        filings: The filings of one poll of the current-filings feed.
-        seen: The accessions already sent.
-        queue: Where the filings are sent.
-        output: Queue the filings are sent to.
-
-    Returns:
-        How many filings were new.
-    """
-    by_accession = {filing.accession: filing for filing in filings}
-    if new := seen.unseen(by_accession):
-        queue.send(output, build_messages(by_accession[accession] for accession in new))
-        seen.record(new)
-    return len(new)
 
 
 if __name__ == '__main__':
@@ -138,7 +101,7 @@ if __name__ == '__main__':
             case 'historical':
                 quarters = quarters_between(date(today.year - config.years, 1, 1), today)
             case 'quarter' if config.year and config.quarter:
-                quarters = ((config.year, config.quarter),)
+                quarters = (Quarter(config.year, config.quarter),)
             case 'recent':
                 quarters = quarters_between(since := today - timedelta(days=config.days_back), today)
             case _:

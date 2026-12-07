@@ -1032,6 +1032,7 @@ requires-dist = [
     { name = "pandas", marker = "extra == 'market-data'", specifier = ">=2.1" },
     { name = "pydantic", marker = "extra == 'broker'", specifier = ">=2,<3" },
     { name = "pydantic", marker = "extra == 'feature-store'", specifier = ">=2,<3" },
+    { name = "pydantic", marker = "extra == 'filings'", specifier = ">=2,<3" },
     { name = "pydantic", marker = "extra == 'model-store'", specifier = ">=2,<3" },
     { name = "pydantic-settings", marker = "extra == 'aws'", specifier = ">=2.10,<3" },
     { name = "pyiceberg", extras = ["sql-sqlite", "pyarrow", "glue"], marker = "extra == 'feature-store'", specifier = ">=0.12,<0.13" },
@@ -1040,7 +1041,7 @@ requires-dist = [
     { name = "requests", marker = "extra == 'broker'", specifier = ">=2.31,<3" },
     { name = "yfinance", marker = "extra == 'market-data'", specifier = ">=0.2.48,<0.3" },
 ]
-provides-extras = ["feature-store", "model-store", "broker", "messaging", "edgar", "aws", "stepfunctions", "scheduler", "cloudwatch", "s3-site", "market-data"]
+provides-extras = ["feature-store", "model-store", "broker", "messaging", "edgar", "filings", "aws", "stepfunctions", "scheduler", "cloudwatch", "s3-site", "market-data"]
 
 [package.metadata.requires-dev]
 dev = [

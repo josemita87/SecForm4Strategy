@@ -11,15 +11,17 @@ from typing import TYPE_CHECKING
 
 from config import Kafka, Sqs, config
 from parser import parse_filing
+from pydantic import ValidationError
 from secform4strategy_clients.edgar import EdgarClient
+from secform4strategy_clients.filings import FilingMessage
 from secform4strategy_clients.messaging import KafkaClient
 from secform4strategy_clients.ports import PermanentError, RetryableError
-from secform4strategy_clients.records import Filing
+from secform4strategy_clients.records import KeyedMessage
 from secform4strategy_clients.sqs import SqsQueue
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import Filings, MessageQueue
-    from secform4strategy_clients.records import Message
+    from secform4strategy_clients.records import Filing, Message
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -41,11 +43,10 @@ def read_filing(message: Message, max_age: timedelta | None) -> Filing | None:
     Returns:
         The filing to parse, or None (logged) to skip it.
     """
-    body = message.body
     try:
-        filing = Filing(body['accession'], body['file_path'], datetime.fromisoformat(body['filed_at']))
-    except KeyError, TypeError, ValueError, OverflowError, OSError:
-        logger.error(f'Malformed filing message: {body}')
+        filing = FilingMessage.filing_of(message.body)
+    except ValidationError as error:
+        logger.error(f'Malformed filing message: {message.body} ({error.error_count()} problems)')
         return None
     if max_age is not None and filing.filed_at < datetime.now(UTC) - max_age:
         logger.debug(f'Filing too old: {filing.filed_at}')
@@ -109,7 +110,7 @@ def scrape(
             break
         done.append(message)
     if txs:
-        queue.send(output, ((str(r['key']), r) for r in txs))
+        queue.send(output, (KeyedMessage(str(r['key']), r) for r in txs))
     return done, len(txs)
 
 

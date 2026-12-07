@@ -15,6 +15,8 @@ model-store = ["joblib>=1.4,<2", "pydantic>=2,<3"]
 broker = ["alpaca-py>=0.44,<1", "requests>=2.31,<3", "pydantic>=2,<3"]
 messaging = ["quixstreams>=3.1,<4", "confluent-kafka>=2.6,<3"]
 edgar = ["httpx>=0.28,<1"]
+# The queue contract master-index writes and the scraper reads back (filings.py)
+filings = ["pydantic>=2,<3"]
 # SqsQueue, DynamoSeenKeys, SsmSettings and S3ModelStore; S3ModelStore also needs model-store
 aws = ["boto3>=1.35,<2", "pydantic-settings>=2.10,<3"]
 # One extra per read-only AWS adapter of the site publisher: StepFunctions, Scheduler, CloudWatchMetrics, S3Site

@@ -17,6 +17,13 @@ class Filing(NamedTuple):
     filed_at: datetime
 
 
+class KeyedMessage(NamedTuple):
+    """One message to send: the key its queue partitions by, and its JSON-serialisable body."""
+
+    key: str
+    body: Mapping[str, Any]
+
+
 class Message(NamedTuple):
     """One received message: its decoded JSON body, and the receipt that acknowledges it.
 

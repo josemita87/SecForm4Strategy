@@ -15,7 +15,7 @@ The same code runs locally and on AWS. Environment variables choose each backend
 | `MODEL_STORE__BACKEND` | training, inference | `local` (default): `MODEL_STORE__PATH`, default `MODEL_PATH` in the service's `paths.py` | `s3`: `MODEL_STORE__REGION`, `MODEL_STORE__BUCKET`, `MODEL_STORE__PREFIX` (default `models`) |
 | `PYICEBERG_CATALOG__DEFAULT__*` | every feature-store service | `TYPE=sql`, a SQLite catalog | `TYPE=glue` |
 
-`INPUT_QUEUE` and `OUTPUT_QUEUE` name the queues: Kafka topics locally, SQS queues on AWS. A field that the chosen backend requires and that is not set fails validation at startup.
+`INPUT_QUEUE` and `OUTPUT_QUEUE` name the queues: Kafka topics locally, SQS queues on AWS. `OUTPUT_FEATURE_GROUP` names the feature group kafka-to-store writes, `bt4` on the training path and `bi4` on the live one. A field that the chosen backend requires and that is not set fails validation at startup.
 
 ## `feature_groups`: feature-group catalogs
 
@@ -40,7 +40,7 @@ Current formats:
 
 | Service | Groups | Role |
 | --- | --- | --- |
-| kafka-to-store | `bt4`, `bi4` | writes the raw training / inference transactions |
+| kafka-to-store | `bt4`, `bi4` | writes the raw transactions to the group `OUTPUT_FEATURE_GROUP` names |
 | yahoo_connect | `bt4`, `bi4`, `p` | reads tickers, writes prices |
 | target | `p`, `bt4`, `bi4`, `rt4`, `bir4` | joins transactions with prices, writes labelled `rt4` and scored-input `bir4` |
 | training | `rt4` | reads the labelled transactions |

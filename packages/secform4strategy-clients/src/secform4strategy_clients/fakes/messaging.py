@@ -4,7 +4,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from secform4strategy_clients.records import Message
+from secform4strategy_clients.records import KeyedMessage, Message
 
 if TYPE_CHECKING:
     from secform4strategy_clients.ports import MessageQueue
@@ -18,17 +18,17 @@ class FakeMessageQueue:
 
     Attributes:
         pending: Queue -> bodies not yet received.
-        sent: Queue -> every ``(key, body)`` sent.
+        sent: Queue -> every message sent.
         acked: Queue -> every message acknowledged.
         in_flight: Queue -> the messages of its last receive.
     """
 
     pending: dict[str, list[Mapping[str, Any]]] = field(default_factory=dict)
-    sent: dict[str, list[tuple[str, Mapping[str, Any]]]] = field(default_factory=dict)
+    sent: dict[str, list[KeyedMessage]] = field(default_factory=dict)
     acked: dict[str, list[Message]] = field(default_factory=dict)
     in_flight: dict[str, tuple[Message, ...]] = field(default_factory=dict)
 
-    def send(self, queue: str, messages: Iterable[tuple[str, Mapping[str, Any]]]) -> None:
+    def send(self, queue: str, messages: Iterable[KeyedMessage]) -> None:
         """Record the messages as sent to ``queue``."""
         self.sent.setdefault(queue, []).extend(messages)
 

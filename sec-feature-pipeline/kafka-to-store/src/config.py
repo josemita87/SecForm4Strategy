@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from schemas import FeatureGroup
 
 
 class Kafka(BaseModel):
@@ -36,10 +37,10 @@ class Config(BaseSettings):
     # Iceberg feature store; the catalog itself is configured by PYICEBERG_CATALOG__DEFAULT__* (docs/configuration.md)
     feature_store_namespace: str = 'secform4strategy'
     feature_group_version: int
+    # The feature group this deployment writes: bt4 on the training path, bi4 on the live one
+    output_feature_group: FeatureGroup
 
     # System Settings
-    system_training: bool = False
-    system_inference: bool = False
     delay: int = 0
 
     model_config = SettingsConfigDict(env_nested_delimiter='__')

@@ -10,7 +10,7 @@ JSON can never be processed, so it is logged and counts as acknowledged.
 import json
 import logging
 from collections.abc import Iterable, Mapping
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from confluent_kafka import KafkaException, TopicPartition
 from quixstreams import Application
@@ -20,6 +20,8 @@ from secform4strategy_clients.records import Message
 if TYPE_CHECKING:
     from quixstreams.kafka import Consumer
     from quixstreams.models import Topic
+
+    from secform4strategy_clients.records import KeyedMessage
 
 logger = logging.getLogger(__name__)
 
@@ -152,17 +154,17 @@ class KafkaClient:
             consumer.close()
         self._consumers.clear()
 
-    def send(self, queue: str, messages: Iterable[tuple[str, Mapping[str, Any]]]) -> None:
-        """Publish ``(key, body)`` pairs to a topic and flush, so they are stored when this returns.
+    def send(self, queue: str, messages: Iterable[KeyedMessage]) -> None:
+        """Publish the messages to a topic and flush, so they are stored when this returns.
 
         Args:
             queue: Topic to publish to.
-            messages: Keys and JSON-serialisable bodies, shaped by the caller.
+            messages: The messages to send, shaped by the caller.
         """
         if (topic := self._topics.get(queue)) is None:
             topic = self._topics[queue] = self.app.topic(name=queue, value_serializer='json', key_serializer='string')
         with self.app.get_producer() as producer:
-            for key, body in messages:
-                serialized = topic.serialize(key=key, value=body)
+            for message in messages:
+                serialized = topic.serialize(key=message.key, value=message.body)
                 producer.produce(topic=topic.name, value=serialized.value, key=serialized.key)
             producer.flush()

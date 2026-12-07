@@ -13,11 +13,12 @@ from config import Sqs, config
 from main import store
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
-from schemas import Col, FeatureGroup
+from schemas import Col
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.lambda_sqs import batch_failures, sqs_messages
 from secform4strategy_clients.ports import RetryableError
+from secform4strategy_clients.records import KeyedMessage
 from secform4strategy_clients.sqs import SqsQueue
 
 if TYPE_CHECKING:
@@ -35,7 +36,6 @@ feature_store = IcebergFeatureStore(
     config.feature_store_namespace,
     load_feature_group_catalog(SPEC_PATH, config.feature_group_version),
 )
-target = FeatureGroup.BI4 if config.system_inference else FeatureGroup.BT4
 
 
 def handle(event: Mapping[str, Any], _context: object) -> dict[str, list[dict[str, object]]]:
@@ -51,10 +51,10 @@ def handle(event: Mapping[str, Any], _context: object) -> dict[str, list[dict[st
     if not (messages := sqs_messages(event)):
         return batch_failures((), ())
     try:
-        rows = store(messages, feature_store, target)
+        rows = store(messages, feature_store, config.output_feature_group)
     except RetryableError as error:
         logger.warning(f'Store unavailable, {len(messages)} transactions left for redelivery: {error}')
         return batch_failures(messages, ())
     if (tickers := sorted(rows[Col.TICKER].astype(str).unique())) and config.output_queue:
-        queue.send(config.output_queue, [(','.join(tickers), {'tickers': tickers})])
+        queue.send(config.output_queue, [KeyedMessage(','.join(tickers), {'tickers': tickers})])
     return batch_failures(messages, messages)

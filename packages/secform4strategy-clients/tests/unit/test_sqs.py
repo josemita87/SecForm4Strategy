@@ -10,7 +10,7 @@ from collections.abc import Iterator
 import pytest
 from botocore.stub import ANY, Stubber
 from secform4strategy_clients.ports import PermanentError, RetryableError
-from secform4strategy_clients.records import Message, QueueDepth
+from secform4strategy_clients.records import KeyedMessage, Message, QueueDepth
 from secform4strategy_clients.sqs import SqsQueue, SqsReceipt
 
 URL = 'https://sqs.us-east-1.amazonaws.com/100118195151/tmi'
@@ -58,21 +58,21 @@ class TestSend:
                     'Entries': [{'Id': str(i), 'MessageBody': json.dumps(body)} for i, body in enumerate(batch)],
                 },
             )
-        sqs.send('tmi', [(f'k{n}', body) for n, body in enumerate(bodies)])
+        sqs.send('tmi', [KeyedMessage(f'k{n}', body) for n, body in enumerate(bodies)])
 
     def test_entries_rejected_as_the_senders_fault_are_permanent(self, queue: tuple[SqsQueue, Stubber]) -> None:
         sqs, stubber = queue[0], looked_up(queue[1])
         failed = [{'Id': '0', 'SenderFault': True, 'Code': 'InvalidMessageContents'}]
         stubber.add_response('send_message_batch', {'Successful': [], 'Failed': failed})
         with pytest.raises(PermanentError, match='InvalidMessageContents'):
-            sqs.send('tmi', [('k', {'n': 1})])
+            sqs.send('tmi', [KeyedMessage('k', {'n': 1})])
 
     def test_entries_failed_on_the_service_side_are_retryable(self, queue: tuple[SqsQueue, Stubber]) -> None:
         sqs, stubber = queue[0], looked_up(queue[1])
         failed = [{'Id': '0', 'SenderFault': False, 'Code': 'InternalError'}]
         stubber.add_response('send_message_batch', {'Successful': [], 'Failed': failed})
         with pytest.raises(RetryableError, match='InternalError'):
-            sqs.send('tmi', [('k', {'n': 1})])
+            sqs.send('tmi', [KeyedMessage('k', {'n': 1})])
 
 
 class TestReceive:
@@ -169,7 +169,7 @@ class TestLookup:
             'get_queue_url', service_error_code='AWS.SimpleQueueService.NonExistentQueue', http_status_code=400
         )
         with pytest.raises(PermanentError, match='NonExistentQueue'):
-            sqs.send('tmi', [('k', {'n': 1})])
+            sqs.send('tmi', [KeyedMessage('k', {'n': 1})])
 
 
 class TestDepths:

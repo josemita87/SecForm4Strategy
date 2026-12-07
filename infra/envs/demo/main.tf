@@ -28,9 +28,9 @@ module "storage" {
   name               = "secform4strategy"
   monthly_budget_usd = var.monthly_budget_usd
   alert_email        = var.alert_email
-  vacuumed_tables    = ["bi4_v1", "bir4_v1", "bt4_v1", "p_v1", "rt4_v1", "predictions_v1"]
-  # A compacted table must exist at apply; p_v1 joins once its target file size is set (docs/aws.md#iceberg-maintenance)
-  compacted_tables = ["bi4_v1", "bir4_v1", "predictions_v1"]
+  vacuumed_tables    = [for t in ["bi4", "bir4", "bt4", "p", "rt4", "predictions"] : "${t}_v${var.feature_group_version}"]
+  # A compacted table must exist at apply; p joins once its target file size is set (docs/aws.md#iceberg-maintenance)
+  compacted_tables = [for t in ["bi4", "bir4", "predictions"] : "${t}_v${var.feature_group_version}"]
   services = [
     "master-index", "scraper", "kafka-to-store",
     "yahoo-connect", "target", "training", "inference", "site-publisher"
@@ -114,7 +114,7 @@ locals {
     PYICEBERG_CATALOG__DEFAULT__TYPE         = "glue"
     PYICEBERG_CATALOG__DEFAULT__GLUE__REGION = local.region
     PYICEBERG_CATALOG__DEFAULT__S3__REGION   = local.region
-    FEATURE_GROUP_VERSION                    = "1"
+    FEATURE_GROUP_VERSION                    = tostring(var.feature_group_version)
   }
   models = {
     MODEL_STORE__BACKEND = "s3"
@@ -149,7 +149,7 @@ module "tasks" {
       cpu    = 2048
       memory = 8192
       environment = merge(local.sqs, local.lakehouse, {
-        INPUT_QUEUE = local.queues.transactions, BUFFER_SIZE = "100", POLL_TIMEOUT = "20", SYSTEM_TRAINING = "true"
+        INPUT_QUEUE = local.queues.transactions, BUFFER_SIZE = "100", POLL_TIMEOUT = "20", OUTPUT_FEATURE_GROUP = "bt4"
       })
     }
     yahoo-connect = {
@@ -257,7 +257,7 @@ module "live" {
       memory    = 2048
       timeout   = 240
       environment = merge(local.sqs, local.lakehouse, {
-        INPUT_QUEUE = local.queues["live-transactions"], OUTPUT_QUEUE = local.queues["live-tickers"], SYSTEM_INFERENCE = "true"
+        INPUT_QUEUE = local.queues["live-transactions"], OUTPUT_QUEUE = local.queues["live-tickers"], OUTPUT_FEATURE_GROUP = "bi4"
       })
       # One Iceberg commit per batch: wait up to 5 s to gather a filing burst
       trigger = { queue_arn = module.queues.queues["live-transactions"].arn, batch_size = 100, batching_window = 5, max_concurrency = 2 }
@@ -305,7 +305,7 @@ module "live" {
       timeout   = 60
       environment = {
         # QTY and FEATURE_GROUP_VERSION are required by the shared inference config, unused by the closer
-        ALPACA_BASE_URL = "https://paper-api.alpaca.markets", QTY = "1", FEATURE_GROUP_VERSION = "1"
+        ALPACA_BASE_URL = "https://paper-api.alpaca.markets", QTY = "1", FEATURE_GROUP_VERSION = tostring(var.feature_group_version)
         SSM_PARAMETERS  = local.alpaca_secrets
       }
     }

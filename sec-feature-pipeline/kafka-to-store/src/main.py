@@ -10,7 +10,7 @@ import pandas as pd
 from config import Kafka, Sqs, config
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
-from schemas import Col, FeatureGroup
+from schemas import Col
 from secform4strategy_clients.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.feature_store import IcebergFeatureStore
 from secform4strategy_clients.messaging import KafkaClient
@@ -18,6 +18,7 @@ from secform4strategy_clients.ports import RetryableError
 from secform4strategy_clients.sqs import SqsQueue
 
 if TYPE_CHECKING:
+    from schemas import FeatureGroup
     from secform4strategy_clients.ports import FeatureStore, MessageQueue
     from secform4strategy_clients.records import Message
 
@@ -106,9 +107,9 @@ if __name__ == '__main__':
         config.feature_store_namespace,
         load_feature_group_catalog(SPEC_PATH, config.feature_group_version),
     )
-    # Route to the correct feature group (inference / training)
-    target = FeatureGroup.BI4 if config.system_inference else FeatureGroup.BT4
-    logger.info(f'{config.input_queue} -> feature group {target.name} in {config.feature_store_namespace}')
+    logger.info(
+        f'{config.input_queue} -> feature group {config.output_feature_group.name} in {config.feature_store_namespace}'
+    )
 
     client: KafkaClient | SqsQueue
     match config.queue:
@@ -122,7 +123,7 @@ if __name__ == '__main__':
     with closing(client) as queue:
         while messages := queue.receive(config.input_queue, config.buffer_size, config.poll_timeout):
             try:
-                store(messages, feature_store, target)
+                store(messages, feature_store, config.output_feature_group)
             except RetryableError as error:
                 # Unacked, the batch is delivered again to the next run
                 sys.exit(f'Store unavailable, {len(messages)} messages left for a retry: {error}')
