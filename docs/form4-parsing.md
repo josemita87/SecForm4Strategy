@@ -1,6 +1,6 @@
 # Form 4 parsing
 
-How the scraper (`sec-feature-pipeline/scraper`) turns one SEC filing into transaction records, and the decisions behind it. The XML is declared in `form4.py`, the record in `transaction.py`, and the mapping in `parser.py`.
+How the scraper (`sec-feature-pipeline/scraper`) turns one SEC filing into transaction records, and the decisions behind it. The XML and the record are declared in `schemas.py`, and the mapping is in `parser.py`.
 
 ## Source
 

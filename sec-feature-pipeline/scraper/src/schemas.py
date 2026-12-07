@@ -1,15 +1,26 @@
-"""SEC Form 4 ownership document, declared after its XML schema.
+"""SEC Form 4 documents and the transaction record for the scraper microservice.
 
-Pure data: each model mirrors one element and keeps its raw text, stripped. Absent elements
-default to empty models, so a missing branch reads as ``None`` values rather than
-failing the document; elements not declared here are ignored.
+The document models are declared after the Form 4 XML schema. Pure data: each model mirrors one
+element and keeps its raw text, stripped. Absent elements default to empty models, so a missing
+branch reads as ``None`` values rather than failing the document; elements not declared here are
+ignored. ``Trade`` is what the scraper publishes: one record per Form 4 transaction.
 """
 
+import re
 from datetime import datetime
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict
+import xxhash
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    computed_field,
+)
 from pydantic_xml import BaseXmlModel, attr, element, wrapped
 
 #: EDGAR's ``ACCEPTANCE-DATETIME`` stamp (``YYYYMMDDHHMMSS``, US/Eastern) as an aware datetime.
@@ -23,6 +34,48 @@ EdgarTimestamp = Annotated[
         )
     ),
 ]
+
+#: Codes and symbols as downstream joins expect them: stripped and upper-case.
+Code = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True)]
+
+#: An amount the filer left empty or absent, which reads as 0.
+Number = Annotated[float, BeforeValidator(lambda v: v or 0.0)]
+
+#: A checkbox the filer writes as '1'/'0' or 'true'/'false', unticked when empty or absent.
+Flag = Annotated[bool, BeforeValidator(lambda v: v or False)]
+
+#: Text the filer may leave empty, which reads as absent.
+Text = Annotated[str | None, BeforeValidator(lambda v: v or None)]
+
+#: A code the filer may leave empty, which reads as absent.
+OptionalCode = Annotated[Code | None, BeforeValidator(lambda v: v or None)]
+
+#: Direct or indirect ownership; a filer who reports neither is recorded as direct, as SEC's form defaults.
+Ownership = Annotated[str, BeforeValidator(lambda v: v or 'D')]
+
+
+def _symbol(ticker: str | None) -> str | None:
+    """Return the filer's ticker cleaned up, or None for a placeholder or an empty one.
+
+    Filers write symbols freehand: ``(SIRI)``, ``NASDAQ: AAPL``, ``BRK.B``, ``WLY/WLYB``. An exchange
+    prefix and enclosing punctuation go, a one-letter share class is written after a dot however the
+    filer separated it, and of several symbols the first is kept. A longer tail after a dash, such as
+    ``AB-LEND``, is part of the symbol. Each price or broker adapter respells this for its own vendor.
+    """
+    if not ticker or ticker in {'NONE', 'N/A', 'NA', '-', '--', '---'}:
+        return None
+    first = re.split(r'[,;\s]+', ticker.rsplit(':', 1)[-1].strip(' ()[]*"\''))[0]
+    # A dot or slash separates the share class; a tail longer than one letter is not a class, so it goes
+    base, separator, share_class = first.replace('.', '/').partition('/')
+    if separator:
+        return (f'{base}.{share_class}' if len(share_class) == 1 else base) or None
+    # Some filers write the class after a dash; a longer tail, or nothing before the dash, is not a class
+    stem, _, tail = first.rpartition('-')
+    return (f'{stem}.{tail}' if stem.isalnum() and len(tail) == 1 else first) or None
+
+
+#: A trading symbol with any share class after a dot, or None where the filer wrote none.
+Ticker = Annotated[Code | None, AfterValidator(_symbol)]
 
 
 class Node(BaseXmlModel, search_mode='unordered'):
@@ -138,6 +191,57 @@ class OwnershipDocument(Node, tag='ownershipDocument'):
     non_derivative: NonDerivativeTable = element(tag='nonDerivativeTable', default_factory=NonDerivativeTable)
     derivative: DerivativeTable = element(tag='derivativeTable', default_factory=DerivativeTable)
     footnotes: list[Footnote] = wrapped('footnotes', element(tag='footnote', default_factory=list))
+
+
+class Trade(BaseModel):
+    """One insider transaction; pydantic coerces the filing's raw text, and ``model_dump(mode='json')`` is the record.
+
+    The four relationship flags are inputs only: the record carries them as ``owner_code``.
+    ``accession`` names the filing and ``position`` is the transaction's index in its table, so downstream
+    steps can group transactions by filing and order them within it.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    link: str
+    accepted_at: datetime = Field(description='When SEC accepted the filing, the moment it became public')
+    derivative: bool
+    accession: str
+    position: int
+    company_cik: Text = None
+    ticker: Ticker = None
+    insider_cik: Text = None
+    insider_name: Text = None
+    director: Flag = Field(False, exclude=True)
+    officer: Flag = Field(False, exclude=True)
+    ten_percent_owner: Flag = Field(False, exclude=True)
+    other: Flag = Field(False, exclude=True)
+    rule105b1: Flag = False
+    shares: Number = 0
+    acquired_disposed: OptionalCode = None
+    price: Number = 0.0
+    date: Text = None
+    remaining_shares: Number = 0
+    ownership: Ownership = 'D'
+    coding: Text = None
+    equity_swap: Flag = False
+    direct_holding: float = 0.0
+    indirect_holding: float = 0.0
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def owner_code(self) -> str:
+        """Relationship to the issuer as four bits: director, officer, 10% owner, other."""
+        return ''.join(str(int(flag)) for flag in (self.director, self.officer, self.ten_percent_owner, self.other))
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def key(self) -> str:
+        """Deterministic record key: the filing's accession, its table and the transaction's position in it.
+
+        A filed accession never changes, so every redelivery of a transaction upserts the same row.
+        """
+        return xxhash.xxh64(f'{self.accession}:{int(self.derivative)}:{self.position}').hexdigest()
 
 
 class Submission(BaseModel):

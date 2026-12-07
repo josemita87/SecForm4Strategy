@@ -11,20 +11,22 @@ from datetime import datetime
 from typing import TYPE_CHECKING, NamedTuple
 from xml.etree.ElementTree import ParseError
 
-from form4 import ReportingOwner, Submission
 from pydantic import ValidationError
-from transaction import Trade
+from schemas import ReportingOwner, Submission, Trade
 
 if TYPE_CHECKING:
-    from form4 import OwnershipDocument, Position, Transaction
+    from schemas import OwnershipDocument, Position, Transaction
     from secform4strategy_clients.ports import Filings
     from secform4strategy_clients.records import Filing
 
 logger = logging.getLogger(__name__)
 
+#: Every filing's full submission is served under this prefix, keyed by its master-index path.
+SEC_ARCHIVES = 'https://www.sec.gov/Archives/'
+
 
 class Holdings(NamedTuple):
-    """Shares a table lists as held directly and indirectly, named as the ``Trade`` fields they fill."""
+    """Shares a table lists as held directly and indirectly."""
 
     direct_holding: float
     indirect_holding: float
@@ -44,7 +46,7 @@ def parse_filing(filing: Filing, filings: Filings) -> list[dict[str, object]]:
     Returns:
         The transaction records; none if the submission holds no valid ownership document (logged).
     """
-    if not (submission := _fetch_submission(full_url := f'https://www.sec.gov/Archives/{filing.file_path}', filings)):
+    if not (submission := _fetch_submission(full_url := f'{SEC_ARCHIVES}{filing.file_path}', filings)):
         return []
     return [
         trade.model_dump(mode='json')
@@ -74,27 +76,8 @@ def trades(document: OwnershipDocument, accession: str, link: str, accepted_at: 
     for derivative, table in ((False, document.non_derivative), (True, document.derivative)):
         holdings = _holdings(table.holdings)
         for position, tx in enumerate(table.transactions):
-            fields = {
-                'company_cik': document.issuer.cik,
-                'ticker': document.issuer.ticker,
-                'insider_cik': owner.id.cik,
-                'insider_name': owner.id.name,
-                'director': owner.relationship.director,
-                'officer': owner.relationship.officer,
-                'ten_percent_owner': owner.relationship.ten_percent_owner,
-                'other': owner.relationship.other,
-                'rule105b1': _has_10b5_1_footnote(tx, notes) or document.aff10b5_one,
-                'shares': tx.amounts.shares.value,
-                'acquired_disposed': tx.amounts.acquired_disposed.value,
-                'price': tx.amounts.price.value,
-                'date': tx.date.value,
-                'remaining_shares': tx.shares_owned.value,
-                'ownership': tx.ownership.value,
-                'coding': tx.coding.code,
-                'equity_swap': tx.coding.equity_swap,
-            }
             try:
-                # Absent values fall back to the record's defaults
+                # The filing's text is validated into the record's types; empty values read as its defaults
                 records.append(
                     Trade.model_validate(
                         {
@@ -103,9 +86,26 @@ def trades(document: OwnershipDocument, accession: str, link: str, accepted_at: 
                             'derivative': derivative,
                             'accession': accession,
                             'position': position,
+                            'company_cik': document.issuer.cik,
+                            'ticker': document.issuer.ticker,
+                            'insider_cik': owner.id.cik,
+                            'insider_name': owner.id.name,
+                            'director': owner.relationship.director,
+                            'officer': owner.relationship.officer,
+                            'ten_percent_owner': owner.relationship.ten_percent_owner,
+                            'other': owner.relationship.other,
+                            'rule105b1': _has_10b5_1_footnote(tx, notes) or document.aff10b5_one,
+                            'shares': tx.amounts.shares.value,
+                            'acquired_disposed': tx.amounts.acquired_disposed.value,
+                            'price': tx.amounts.price.value,
+                            'date': tx.date.value,
+                            'remaining_shares': tx.shares_owned.value,
+                            'ownership': tx.ownership.value,
+                            'coding': tx.coding.code,
+                            'equity_swap': tx.coding.equity_swap,
+                            'direct_holding': holdings.direct_holding,
+                            'indirect_holding': holdings.indirect_holding,
                         }
-                        | {name: value for name, value in fields.items() if value}
-                        | holdings._asdict()
                     )
                 )
             except ValidationError as e:
