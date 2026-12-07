@@ -27,3 +27,9 @@ variable "live_enabled" {
   type        = bool
   default     = false
 }
+
+variable "feature_group_version" {
+  description = "Feature-group version the services read and write; names the Iceberg tables <name>_v<version>. Bumping it makes the pipeline create new tables, so let them exist before the next apply (docs/configuration.md)."
+  type        = number
+  default     = 1
+}

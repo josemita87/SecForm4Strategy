@@ -35,6 +35,13 @@ class Trade(NamedTuple):
     closed: bool
 
 
+class ShortPnl(NamedTuple):
+    """A short's P&L and its P&L per dollar shorted; both None until it is filled and marked."""
+
+    pnl: float | None
+    per_dollar: float | None
+
+
 class Bucket(NamedTuple):
     """Labelled rows whose probability falls in ``[low, high)``, and how many were short winners."""
 
@@ -78,7 +85,7 @@ def latest_predictions(predictions: pd.DataFrame) -> pd.DataFrame:
     return predictions.sort_values(Col.SCORED_AT).drop_duplicates(Col.ROW_KEY, keep='last').reset_index(drop=True)
 
 
-def short_pnl(fill_price: float | None, mark: float | None, qty: float | None) -> tuple[float | None, float | None]:
+def short_pnl(fill_price: float | None, mark: float | None, qty: float | None) -> ShortPnl:
     """Return a short's P&L and its P&L per dollar shorted, or None for both until it is filled and marked.
 
     Args:
@@ -90,8 +97,8 @@ def short_pnl(fill_price: float | None, mark: float | None, qty: float | None) -
         The P&L and the P&L per dollar shorted.
     """
     if fill_price is None or mark is None or qty is None:
-        return None, None
-    return (fill_price - mark) * qty, (fill_price - mark) / fill_price
+        return ShortPnl(None, None)
+    return ShortPnl((fill_price - mark) * qty, (fill_price - mark) / fill_price)
 
 
 def short_trades(

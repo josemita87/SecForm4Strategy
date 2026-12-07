@@ -12,10 +12,10 @@ most 10 messages per call, so a large receive or ack runs its calls on a thread 
 import json
 import logging
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import boto3
 from botocore.config import Config
@@ -27,6 +27,8 @@ from secform4strategy_clients.records import Message, QueueDepth
 if TYPE_CHECKING:
     from mypy_boto3_sqs import SQSClient
     from mypy_boto3_sqs.type_defs import BatchResultErrorEntryTypeDef, MessageTypeDef
+
+    from secform4strategy_clients.records import KeyedMessage
 
 logger = logging.getLogger(__name__)
 
@@ -97,12 +99,12 @@ class SqsQueue:
         self._pool.shutdown()
         self.sqs.close()
 
-    def send(self, queue: str, messages: Iterable[tuple[str, Mapping[str, Any]]]) -> None:
+    def send(self, queue: str, messages: Iterable[KeyedMessage]) -> None:
         """Send bodies as JSON, 10 per call; standard queues have no partitions, so keys are not used.
 
         Args:
             queue: Name of the queue.
-            messages: Keys and JSON-serialisable bodies, shaped by the caller.
+            messages: The messages to send, shaped by the caller.
         """
         for batch in batched(messages, MAX_BATCH, strict=False):
             raise_failed(
@@ -110,7 +112,7 @@ class SqsQueue:
                     f'Send to {queue}',
                     self.sqs.send_message_batch,
                     QueueUrl=self._url(queue),
-                    Entries=[{'Id': str(i), 'MessageBody': json.dumps(body)} for i, (_, body) in enumerate(batch)],
+                    Entries=[{'Id': str(i), 'MessageBody': json.dumps(m.body)} for i, m in enumerate(batch)],
                 ).get('Failed', []),
                 f'Send to {queue}',
             )

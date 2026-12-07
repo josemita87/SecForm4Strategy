@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         Filing,
         FunctionMetrics,
         HistoryEvent,
+        KeyedMessage,
         MarketSession,
         Message,
         ModelMetadata,
@@ -235,8 +236,8 @@ class MessageQueue(Protocol):
     messages it leaves out are delivered again.
     """
 
-    def send(self, queue: str, messages: Iterable[tuple[str, Mapping[str, Any]]]) -> None:
-        """Send ``(key, body)`` pairs to the queue."""
+    def send(self, queue: str, messages: Iterable[KeyedMessage]) -> None:
+        """Send the messages to the queue."""
         ...
 
     def receive(self, queue: str, max_messages: int, wait_seconds: float) -> tuple[Message, ...]:

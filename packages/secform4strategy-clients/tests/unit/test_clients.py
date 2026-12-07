@@ -16,7 +16,14 @@ import pandas as pd
 import pytest
 from pydantic import SecretStr
 from secform4strategy_clients.ports import PermanentError, RetryableError, UntradableError
-from secform4strategy_clients.records import BrokerAccount, BrokerOrder, BrokerPosition, EquityPoint, MarketSession
+from secform4strategy_clients.records import (
+    BrokerAccount,
+    BrokerOrder,
+    BrokerPosition,
+    EquityPoint,
+    KeyedMessage,
+    MarketSession,
+)
 
 
 def _fresh(monkeypatch, module):
@@ -496,7 +503,7 @@ def test_kafka_close_closes_the_consumers(monkeypatch):
 def test_kafka_send_serializes_and_flushes(monkeypatch):
     holder = _install_fake_kafka(monkeypatch, [])
     client = _fresh(monkeypatch, 'messaging').KafkaClient(broker_address='b:9092')
-    client.send('out', [('k1', {'a': 1}), ('k2', {'a': 2})])
+    client.send('out', [KeyedMessage('k1', {'a': 1}), KeyedMessage('k2', {'a': 2})])
     producer = holder['app'].producer
     assert producer.flushed == 1
     assert [(p['key'], p['value']) for p in producer.produced] == [('k1', {'a': 1}), ('k2', {'a': 2})]

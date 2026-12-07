@@ -11,17 +11,19 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 from config import Sqs, config
-from main import publish_new
-from schemas import FORM_TYPE, PollEvent
+from schemas import FORM_TYPE, PollEvent, build_messages
 from secform4strategy_clients.dynamodb import DynamoSeenKeys
 from secform4strategy_clients.edgar import EdgarClient
 from secform4strategy_clients.sqs import SqsQueue
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
+
+    from secform4strategy_clients.ports import MessageQueue, SeenKeys
+    from secform4strategy_clients.records import Filing
 
 logger = logging.getLogger(__name__)
-# The Lambda runtime installs its own log handler first, so main's basicConfig leaves the level at WARNING
+# The Lambda runtime installs its own log handler first, which leaves the root logger at WARNING
 logging.getLogger().setLevel(logging.INFO)
 
 if not isinstance(config.queue, Sqs) or config.seen_table is None:
@@ -29,6 +31,28 @@ if not isinstance(config.queue, Sqs) or config.seen_table is None:
 queue = SqsQueue(config.queue.region)
 seen = DynamoSeenKeys(config.queue.region, config.seen_table, int(timedelta(days=config.seen_days).total_seconds()))
 edgar = EdgarClient(config.sec_user_agent, config.sec_max_rate)
+
+
+def publish_new(filings: Iterable[Filing], seen: SeenKeys, queue: MessageQueue, output: str) -> int:
+    """Send the filings ``seen`` does not hold to ``output``, then record them.
+
+    Recording after sending means a failed send leaves the filings unrecorded, so the next poll
+    sends them again; a failed record sends them twice, which the upserts and order IDs downstream absorb.
+
+    Args:
+        filings: The filings of one poll of the current-filings feed.
+        seen: The accessions already sent.
+        queue: Where the filings are sent.
+        output: Queue the filings are sent to.
+
+    Returns:
+        How many filings were new.
+    """
+    by_accession = {filing.accession: filing for filing in filings}
+    if new := seen.unseen(by_accession):
+        queue.send(output, build_messages(by_accession[accession] for accession in new))
+        seen.record(new)
+    return len(new)
 
 
 def handle(event: Mapping[str, Any] | None, _context: object) -> dict[str, int]:

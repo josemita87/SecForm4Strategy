@@ -10,7 +10,6 @@ RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && pip u
 
 # Repo layout replicated under /repo, built from the repo root (docs/development.md)
 ENV SVC_DIR=/repo/site-publisher
-ENV PYTHONPATH=${SVC_DIR}/src
 ENV PYTHONUNBUFFERED=1
 # uv: compile bytecode and copy packages into the environment
 ENV UV_COMPILE_BYTECODE=1
