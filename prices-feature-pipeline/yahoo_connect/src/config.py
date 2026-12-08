@@ -1,6 +1,7 @@
 """Pydantic settings for the Yahoo Connect microservice."""
 
 from pydantic_settings import BaseSettings
+from schemas import FeatureGroup
 
 
 class Config(BaseSettings):
@@ -10,15 +11,17 @@ class Config(BaseSettings):
     feature_store_namespace: str = 'secform4strategy'
     feature_group_version: int
 
+    # The feature group this deployment takes its tickers from: bt4 on the training path, bi4 on the live one
+    source_feature_group: FeatureGroup
+    # Optional column filter on that group; both set, or no filter at all
+    filter_key: str | None = None
+    acquired_disposed: str | None = None
+
     # System Settings
     buffer_size: int
     # Years of daily bars a ticker without stored prices (or a rebased one) fetches
     price_history_years: int = 15
     delay: int = 0
-    system_training: bool = False
-    system_inference: bool = False
-    filter_key: str
-    acquired_disposed: str
 
 
 # Instantiate the configuration

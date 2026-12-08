@@ -19,6 +19,7 @@ from schemas import (
     TRANSACTION_COLUMNS,
     Col,
     FeatureGroup,
+    RunMode,
 )
 from secform4strategy_clients.store.feature_groups import load_feature_group_catalog
 from secform4strategy_clients.store.feature_store import IcebergFeatureStore
@@ -438,9 +439,7 @@ def publish_inference_rows(
 
 
 if __name__ == '__main__':
-    if not (config.system_training or config.system_inference):
-        raise RuntimeError('No run mode selected: set SYSTEM_TRAINING or SYSTEM_INFERENCE')
-
+    training = config.run_mode is RunMode.TRAINING
     time.sleep(config.delay)
     store: FeatureStore = IcebergFeatureStore(
         load_catalog('default'),
@@ -449,12 +448,12 @@ if __name__ == '__main__':
     )
     reference = load_reference(config.market_caps_path, config.companies_path)
     window = pd.Timedelta(days=config.cluster_window_days)
-    source = FeatureGroup.BT4 if config.system_training else FeatureGroup.BI4
+    source = FeatureGroup.BT4 if training else FeatureGroup.BI4
     transactions = store.read(source, where={config.filter_key: config.acquired_disposed}, columns=TRANSACTION_COLUMNS)
     logger.info(f'{len(tickers := transactions[Col.TICKER].unique())} tickers in {source.value.upper()}')
     # Without prices no feature or target can be computed, so a failed read fails the run
     P = normalize_prices(store.read(FeatureGroup.PRICES, where={Col.TICKER: tickers}, columns=PRICE_COLUMNS))
-    if config.system_training:
+    if training:
         daily = disclosure_rows(transactions, P, reference, window)
         # Every labelled row is kept, its average missing until a label of its ticker is known
         RT4 = compute_target(daily, P, config.delta_period, config.max_label_return).dropna(

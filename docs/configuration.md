@@ -15,7 +15,11 @@ The same code runs locally and on AWS. Environment variables choose each backend
 | `MODEL_STORE__BACKEND` | training, inference | `local` (default): `MODEL_STORE__PATH`, default `MODEL_PATH` in the service's `paths.py` | `s3`: `MODEL_STORE__REGION`, `MODEL_STORE__BUCKET`, `MODEL_STORE__PREFIX` (default `models`) |
 | `PYICEBERG_CATALOG__DEFAULT__*` | every feature-store service | `TYPE=sql`, a SQLite catalog | `TYPE=glue` |
 
-`INPUT_QUEUE` and `OUTPUT_QUEUE` name the queues: Kafka topics locally, SQS queues on AWS. `OUTPUT_FEATURE_GROUP` names the feature group kafka-to-store writes, `bt4` on the training path and `bi4` on the live one. A field that the chosen backend requires and that is not set fails validation at startup.
+`INPUT_QUEUE` and `OUTPUT_QUEUE` name the queues: Kafka topics locally, SQS queues on AWS. A field that the chosen backend requires and that is not set fails validation at startup.
+
+Three required variables select the path a deployment runs, one per service. `OUTPUT_FEATURE_GROUP` names the feature group kafka-to-store writes, `bt4` on the training path and `bi4` on the live one. `SOURCE_FEATURE_GROUP` names the group yahoo-connect reads its tickers from, `bt4` or `bi4`. `RUN_MODE` is `training` or `inference` for target: training labels BT4 into RT4, inference prepares BI4 rows as BIR4, and the mode decides which group target reads. Each value is validated at startup, so no deployment can select two paths or none.
+
+`FILTER_KEY` and `ACQUIRED_DISPOSED` filter the transactions a service reads to one column value, `acquired_disposed` `D` (sales) in every deployment. Target requires both in each mode. For yahoo-connect both are optional and default to unset: the training task sets them, and the inference deployment reads every BI4 ticker.
 
 ## `feature_groups`: feature-group catalogs
 
@@ -41,8 +45,8 @@ Current formats:
 | Service | Groups | Role |
 | --- | --- | --- |
 | kafka-to-store | `bt4`, `bi4` | writes the raw transactions to the group `OUTPUT_FEATURE_GROUP` names |
-| yahoo_connect | `bt4`, `bi4`, `p` | reads tickers, writes prices |
-| target | `p`, `bt4`, `bi4`, `rt4`, `bir4` | joins transactions with prices, writes labelled `rt4` and scored-input `bir4` |
+| yahoo_connect | `bt4`, `bi4`, `p` | reads the tickers of the group `SOURCE_FEATURE_GROUP` names, writes prices |
+| target | `p`, `bt4`, `bi4`, `rt4`, `bir4` | joins transactions with prices, writes labelled `rt4` and scored-input `bir4`; `RUN_MODE` picks the pair |
 | training | `rt4` | reads the labelled transactions |
 | inference | `bir4`, `rt4`, `predictions` | reads the rows to score, writes `predictions`; the live-performance report reads `rt4` labels |
 | site-publisher | `rt4`, `bt4`, `bi4` | reads the labelled transactions for `model.json`, and the recent sales for `explore.json` |

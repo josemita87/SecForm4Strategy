@@ -6,7 +6,7 @@ import yaml
 from paths import COMPANIES_PATH, MARKET_CAPS_PATH, SPEC_PATH
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from schemas import Direction
+from schemas import Direction, RunMode
 
 
 class Config(BaseSettings):
@@ -35,8 +35,8 @@ class Config(BaseSettings):
     )
 
     # System settings
-    system_training: bool = False
-    system_inference: bool = False
+    # The path this deployment runs: training labels BT4 into RT4, inference prepares BI4 rows as BIR4
+    run_mode: RunMode
     delay: int = 0
 
     model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8')
