@@ -124,11 +124,11 @@ class TestRebasing:
 class TestReload:
     """A rebased ticker's full history is kept apart, to replace its stored bars; the others are upserted."""
 
-    def test_a_rebased_ticker_is_reloaded_and_the_others_appended(self) -> None:
+    def test_a_rebased_ticker_is_reloaded_and_the_others_upserted(self) -> None:
         store = stored({'A': bars(STORED_DAYS, 0.98), 'B': bars(STORED_DAYS, 0.98)})
         batch, _ = fetch(store, {'A': bars(ALL_DAYS, 0.97), 'B': bars(ALL_DAYS, 0.98)})
         assert set(batch.reloaded['ticker']) == {'A'}
-        assert set(batch.appended['ticker']) == {'B'}
+        assert set(batch.upserted['ticker']) == {'B'}
 
     def test_a_reload_starts_at_the_history_start_when_the_stored_days_start_later(self) -> None:
         late = STORED_DAYS[20:]
@@ -139,7 +139,7 @@ class TestReload:
         resume = resume_points(stored({'A': bars(STORED_DAYS, 0.98)}))
         market = _FailingReload(FakeMarketData({'A': bars(ALL_DAYS, 0.97)}))
         (batch,) = new_prices(market, ['A'], resume, batch_size=1, start=START)
-        assert batch.appended.empty
+        assert batch.upserted.empty
         assert batch.reloaded.empty
 
 

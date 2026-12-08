@@ -121,7 +121,8 @@ locals {
     MODEL_STORE__REGION  = local.region
     MODEL_STORE__BUCKET  = module.storage.data_bucket
   }
-  training_run = { SYSTEM_TRAINING = "true", FILTER_KEY = "acquired_disposed", ACQUIRED_DISPOSED = "D" }
+  # The one direction the short strategy trades; yahoo-connect and target both read it, in either run mode
+  transaction_filter = { FILTER_KEY = "acquired_disposed", ACQUIRED_DISPOSED = "D" }
 }
 
 module "tasks" {
@@ -155,14 +156,14 @@ module "tasks" {
     yahoo-connect = {
       task_role_arn = local.roles["yahoo-connect"]
       memory        = 2048
-      environment   = merge(local.lakehouse, local.training_run, { BUFFER_SIZE = "50" })
+      environment   = merge(local.lakehouse, local.transaction_filter, { SOURCE_FEATURE_GROUP = "bt4", BUFFER_SIZE = "50" })
     }
     # Reads every ticker's price history at once: 4 GB ran out of memory on one year of filings
     target = {
       task_role_arn = local.roles.target
       cpu           = 2048
       memory        = 16384
-      environment   = merge(local.lakehouse, local.training_run, { DELTA_PERIOD = "30" })
+      environment   = merge(local.lakehouse, local.transaction_filter, { RUN_MODE = "training", DELTA_PERIOD = "30" })
     }
     # Grid search fits 128 models in parallel (n_jobs=-1) on ~400k rows from the 5-year backfill
     training = {
@@ -209,7 +210,6 @@ output "retrain" {
 }
 
 locals {
-  inference_run = { SYSTEM_INFERENCE = "true", FILTER_KEY = "acquired_disposed", ACQUIRED_DISPOSED = "D" }
   # Lambda cannot inject SSM parameters; SsmSettings reads the ones SSM_PARAMETERS names at cold start
   sec_secrets    = { SSM_PARAMETERS = jsonencode({ sec_user_agent = "/secform4strategy/sec-user-agent" }) }
   alpaca_secrets = jsonencode({ alpaca_api_key = "/secform4strategy/alpaca-api-key", alpaca_api_secret = "/secform4strategy/alpaca-api-secret" })
@@ -278,7 +278,7 @@ module "live" {
       handler     = "handler.handle"
       memory      = 2048
       timeout     = 180
-      environment = merge(local.lakehouse, local.inference_run, { DELTA_PERIOD = "30" })
+      environment = merge(local.lakehouse, local.transaction_filter, { RUN_MODE = "inference", DELTA_PERIOD = "30" })
       # One writer to BIR4 at a time (D25)
       reserved_concurrency = 1
     }

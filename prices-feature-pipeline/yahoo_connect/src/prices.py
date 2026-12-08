@@ -1,9 +1,17 @@
-"""Price service: the batch refresh of the prices group on one price basis, and the live path's recent closes."""
+"""Price service: the batch refresh of the prices group on one price basis, and the live path's recent closes.
+
+Yahoo returns two closes per bar. ``close_as_traded`` is the price printed that day, and it never changes.
+``close`` is the same price on the current basis, and each split or dividend restates it and every earlier
+one. Their ratio is the cumulative adjustment applied when the bar was stored. A stored day fetched again
+therefore returns a different ratio once an action has been applied to it, which is how ``rebased`` finds
+stored prices on an outdated basis.
+"""
 
 import logging
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import date, timedelta
 from itertools import batched
+from math import isnan
 from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
@@ -29,7 +37,7 @@ class Resume(NamedTuple):
 class PriceBatch(NamedTuple):
     """One batch's final bars: bars to upsert, and full histories that replace their tickers' stored bars."""
 
-    appended: pd.DataFrame
+    upserted: pd.DataFrame
     reloaded: pd.DataFrame
 
 
@@ -48,9 +56,9 @@ def history_start(years: int) -> date:
 def resume_points(stored: pd.DataFrame) -> dict[str, Resume]:
     """Return where each ticker's refresh resumes; tickers without bars are absent and fetch from the history start.
 
-    The refresh starts ``REBASE_LOOKBACK_DAYS`` stored days back. Those days' adjustment
-    factors (adjusted over as-traded close) are kept, so ``rebased`` can tell whether a split or
-    dividend has been applied to them since, even one Yahoo records late.
+    The refresh starts ``REBASE_LOOKBACK_DAYS`` stored days back. Those days' adjustment factors are
+    kept, so ``rebased`` can tell whether a split or dividend has been applied to them since, even one
+    Yahoo records late.
 
     Args:
         stored: Stored daily bars with ``ticker``, ``date``, ``close`` and ``close_as_traded``.
@@ -63,7 +71,7 @@ def resume_points(stored: pd.DataFrame) -> dict[str, Resume]:
     points = {}
     for ticker, days in by_ticker.tail(REBASE_LOOKBACK_DAYS).groupby(Col.TICKER, observed=True):
         factors = dict(zip(days[Col.DATE].dt.date, days[Col.CLOSE] / days[Col.CLOSE_AS_TRADED], strict=True))
-        points[str(ticker)] = Resume(min(factors), firsts[ticker].date(), factors)
+        points[str(ticker)] = Resume(days[Col.DATE].min().date(), firsts[ticker].date(), factors)
     return points
 
 
@@ -85,7 +93,8 @@ def rebased(bars: pd.DataFrame, resume: Mapping[str, Resume]) -> set[str]:
     """
     tickers, days = bars[Col.TICKER].astype(str), bars[Col.DATE].dt.date
     actions = (bars[Col.SPLIT] != 0) | (bars[Col.DIVIDEND] != 0)
-    after_stored = days > tickers.map(lambda t: max(resume[t].factors))
+    last_stored = {ticker: max(point.factors) for ticker, point in resume.items()}
+    after_stored = days > tickers.map(last_stored)
     stored_factor = pd.Series(
         [resume[t].factors.get(d, np.nan) for t, d in zip(tickers, days, strict=True)],
         index=bars.index,
@@ -94,7 +103,7 @@ def rebased(bars: pd.DataFrame, resume: Mapping[str, Resume]) -> set[str]:
     fetched_factor = bars[Col.CLOSE] / bars[Col.CLOSE_AS_TRADED]
     refetched = stored_factor.notna() & fetched_factor.notna()
     moved = refetched & ~np.isclose(fetched_factor, stored_factor, rtol=1e-5)
-    unpriced = {ticker for ticker, point in resume.items() if np.isnan(list(point.factors.values())).any()}
+    unpriced = {ticker for ticker, point in resume.items() if any(isnan(f) for f in point.factors.values())}
     return set(tickers[(actions & after_stored) | moved]) | (set(resume) - set(tickers[refetched])) | unpriced
 
 
@@ -173,7 +182,7 @@ def refresh_prices(
 
     batches = new_prices(market, tickers, resume_points(stored), buffer_size, history_start(history_years))
     for batch in tqdm(batches, total=-(-len(tickers) // buffer_size), desc='Pricing tickers', unit='batch'):
-        store.push(FeatureGroup.PRICES, keyed(batch.appended))
+        store.push(FeatureGroup.PRICES, keyed(batch.upserted))
         store.replace(
             FeatureGroup.PRICES,
             keyed(batch.reloaded),

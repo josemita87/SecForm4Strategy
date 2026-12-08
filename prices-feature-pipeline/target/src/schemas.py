@@ -99,6 +99,13 @@ class Direction(str, Enum):
     DISPOSED = 'D'
 
 
+class RunMode(StrEnum):
+    """Which path this deployment runs: labelling BT4 into RT4, or preparing BI4 rows for scoring."""
+
+    TRAINING = 'training'
+    INFERENCE = 'inference'
+
+
 #: US equity market timezone and regular-session open/close, which bound when a filing can first be traded.
 MARKET_TZ = 'America/New_York'
 MARKET_OPEN = pd.Timedelta(hours=9, minutes=30)
