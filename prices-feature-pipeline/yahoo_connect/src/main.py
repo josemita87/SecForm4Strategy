@@ -25,7 +25,7 @@ logging.basicConfig(
 
 if __name__ == '__main__':
     # Prices follow the tickers of the source group's transactions, of one direction where a filter is configured
-    where = {config.filter_key: config.acquired_disposed} if config.filter_key and config.acquired_disposed else None
+    where = {config.filter_key: config.acquired_disposed} if config.filter_key else None
 
     time.sleep(config.delay)
     store: FeatureStore = IcebergFeatureStore(

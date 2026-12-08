@@ -1,5 +1,6 @@
 """Pydantic settings for the Yahoo Connect microservice."""
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 from schemas import FeatureGroup
 
@@ -22,6 +23,13 @@ class Config(BaseSettings):
     # Years of daily bars a ticker without stored prices (or a rebased one) fetches
     price_history_years: int = 15
     delay: int = 0
+
+    @model_validator(mode='after')
+    def _filter_is_whole(self) -> 'Config':
+        """Require the filter's column and value together, so half of one never reads the group unfiltered."""
+        if (self.filter_key is None) != (self.acquired_disposed is None):
+            raise ValueError('Set FILTER_KEY and ACQUIRED_DISPOSED together, or neither')
+        return self
 
 
 # Instantiate the configuration
