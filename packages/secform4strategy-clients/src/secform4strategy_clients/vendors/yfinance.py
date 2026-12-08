@@ -1,6 +1,6 @@
 """Market-data client backed by yfinance.
 
-Hides the yfinance download call and its column layout behind tidy daily bars. yfinance
+Hides the yfinance download call, its symbol spelling and its column layout behind tidy daily bars. yfinance
 reports a failed download, network errors included, as an empty frame, so the client cannot tell
 a delisted symbol from an outage: both raise ``PermanentError``. The batch
 :meth:`MarketDataClient.price_histories` skips such a symbol; nothing is stored for it, so the
@@ -19,6 +19,17 @@ from secform4strategy_clients.ports import PermanentError
 logger = logging.getLogger(__name__)
 
 
+def _yahoo_symbol(symbol: str) -> str:
+    """Return a ticker as Yahoo spells it: a one-letter share class joins with a dash, not a dot.
+
+    Callers pass the share class after a dot (``BRK.B``), the spelling SEC filers and most brokers
+    use. Yahoo writes that class after a dash (``BRK-B``). A dot before anything longer, such as a
+    market suffix, is left alone.
+    """
+    base, dot, share_class = symbol.rpartition('.')
+    return f'{base}-{share_class}' if dot and len(share_class) == 1 else symbol
+
+
 class MarketDataClient:
     """Look up market-data fields for a ticker via yfinance."""
 
@@ -32,7 +43,7 @@ class MarketDataClient:
         ``dividend`` (per share) are the day's corporate actions, 0 when none.
 
         Args:
-            symbol: Ticker symbol to download.
+            symbol: Ticker symbol to download, with any share class after a dot (``BRK.B``).
             start: Optional inclusive start date; when None, the full available
                 history is returned (``period='max'``).
 
@@ -44,9 +55,12 @@ class MarketDataClient:
         """
         # Without a start yfinance returns only its default one-month period, so ask for all of it
         window = {'start': start} if start else {'period': 'max'}
-        bars: pd.DataFrame = yf.download(symbol, **window, auto_adjust=False, actions=True, multi_level_index=False)
+        bars: pd.DataFrame = yf.download(
+            requested := _yahoo_symbol(symbol), **window, auto_adjust=False, actions=True, multi_level_index=False
+        )
         if bars.empty:
-            raise PermanentError(f'No price data for {symbol}')
+            # Named as sent, so a batch log line shows both the caller's spelling and Yahoo's
+            raise PermanentError(f'No price data for {requested}')
         # A split's ratio sits on its first post-split day; each day is scaled by the splits strictly after it
         later_splits = bars['Stock Splits'].replace(0, 1)[::-1].cumprod()[::-1].shift(-1, fill_value=1)
         return pd.DataFrame(
