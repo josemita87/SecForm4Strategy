@@ -1,6 +1,8 @@
 """Pydantic settings for the Yahoo Connect microservice."""
 
-from pydantic import model_validator
+from typing import Literal
+
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings
 from schemas import FeatureGroup
 
@@ -13,10 +15,10 @@ class Config(BaseSettings):
     feature_group_version: int
 
     # The feature group this deployment takes its tickers from: bt4 on the training path, bi4 on the live one
-    source_feature_group: FeatureGroup
-    # Optional column filter on that group; both set, or no filter at all
-    filter_key: str | None = None
-    acquired_disposed: str | None = None
+    source_feature_group: Literal[FeatureGroup.BT4, FeatureGroup.BI4]
+    # Optional column filter on that group; both set to a non-empty value, or no filter at all
+    filter_key: str | None = Field(default=None, min_length=1)
+    acquired_disposed: str | None = Field(default=None, min_length=1)
 
     # System Settings
     buffer_size: int
