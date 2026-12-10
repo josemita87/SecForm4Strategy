@@ -26,6 +26,7 @@ Open work, in priority order. Check items off as they land; keep the notes short
 ## 3. Backlog
 
 - [ ] SIC straight from the filing header (`STANDARD INDUSTRIAL CLASSIFICATION`) for companies missing from `companies.json`
+- [ ] Market cap from a feature group, not `mcaps.parquet`: its snapshots end 2024-08-01, so a live row is scored on a cap over two years old, or on NaN for a ticker listed since; shares outstanding (`yfinance.get_shares_full`) times the close, refreshed with the prices group. Until then `market_cap` stays a model feature with stale live values
 - [ ] `type-check` joins the pre-commit hook (`quality-static`)
 - [ ] Scraper records: `parse_filing` returns `Trade` models, dumped to JSON at the send (no `dict[str, object]`)
 - [ ] Market data: yfinance reports outages as empty downloads, so a transient failure is classed permanent; a source that raises would allow `RetryableError`
