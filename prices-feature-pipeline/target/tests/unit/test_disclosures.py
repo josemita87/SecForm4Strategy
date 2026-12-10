@@ -6,7 +6,7 @@ Under test:
 
 import pandas as pd
 import pytest
-from main import add_cluster_features, aggregate_disclosures
+from features import add_cluster_features, aggregate_disclosures
 
 from tests.factories import transactions
 

@@ -7,7 +7,7 @@ Under test:
 import math
 from typing import TYPE_CHECKING
 
-from main import add_value_features, aggregate_disclosures
+from features import add_value_features, aggregate_disclosures
 
 from tests.factories import daily_bars, transactions
 

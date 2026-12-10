@@ -6,8 +6,8 @@ Under test:
 
 import pandas as pd
 import pytest
+from features import compute_target
 from helpers import next_print
-from main import compute_target
 
 from tests.factories import daily_bars, ny
 

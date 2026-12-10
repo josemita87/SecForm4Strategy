@@ -9,8 +9,8 @@ Under test:
 import numpy as np
 import pandas as pd
 import pytest
+from features import publish_inference_rows
 from helpers import daily_closes, normalize_prices
-from main import publish_inference_rows
 from pydantic import ValidationError
 from schemas import PRICE_COLUMNS, FeatureGroup, LiveScoreEvent, ReferenceData
 from secform4strategy_clients.fakes.feature_store import FakeFeatureStore
