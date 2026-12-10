@@ -2,6 +2,8 @@
 
 The training service (`training/src/main.py`) fits a `HistGradientBoostingClassifier` that gives each row the probability of a short winner. A short winner is a row whose 30-day return (`pct_change`) is below `-0.05`: a drop of more than 5%. Training picks the model parameters by walk-forward cross-validation, chooses a probability cutoff on the same folds, then scores the chosen model once on a holdout set.
 
+![Training pipeline](diagrams/training-pipeline.drawio.svg)
+
 ## Settings
 
 | Variable | Value | Meaning |

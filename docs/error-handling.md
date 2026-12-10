@@ -2,6 +2,8 @@
 
 Every service handles failures by one contract. Adapters retry briefly and then classify what is left. Services act on that class the same way, whatever the service.
 
+![Error handling](diagrams/error-handling.drawio.svg)
+
 ## Adapters: retry, then classify
 
 An adapter retries transient failures itself, with exponential backoff and jitter, for a bounded number of attempts. It is the only layer that knows its SDK's errors and rate limits. Calls whose SDK already retries are not wrapped again: botocore retries AWS calls, and alpaca-py retries 429 and 504.

@@ -5,6 +5,8 @@ Each service reads two kinds of configuration:
 - **Environment** (`config.py`, pydantic-settings): credentials, hosts, run modes and tunables. Required fields have no default, so a missing variable fails at boot.
 - **YAML spec** (one `spec.yaml` next to each service's code): static data that changes behaviour without a code change.
 
+![Configuration](diagrams/configuration.drawio.svg)
+
 ## Backends: local or AWS
 
 The same code runs locally and on AWS. Environment variables choose each backend, and `main.py` builds the matching adapter.

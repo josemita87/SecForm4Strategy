@@ -2,6 +2,8 @@
 
 How the scraper (`sec-feature-pipeline/scraper`) turns one SEC filing into transaction records, and the decisions behind it. The XML and the record are declared in `schemas.py`, and the mapping is in `parser.py`.
 
+![Form 4 parsing](diagrams/form4-parsing.drawio.svg)
+
 ## Source
 
 The scraper fetches the full submission (`<accession>.txt`). It is an SGML wrapper, not XML: the EDGAR header carries `<ACCEPTANCE-DATETIME>` (US/Eastern), and an `<XML>` block carries the filer's `<ownershipDocument>`. Each part is cut out and typed by `Submission`. A filing without either part, or one that fails to parse, is logged and yields no records.
