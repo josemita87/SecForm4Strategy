@@ -59,7 +59,7 @@ export function createPortfolio(root) {
       <td class="num">${esc(money(p.market_value))}</td>
       <td class="num ${tone(p.unrealized_pl)}">${esc(money(p.unrealized_pl, { sign: true }))}</td>
       <td class="num ${tone(p.unrealized_plpc)}">${esc(pct(p.unrealized_plpc, 2))}</td></tr>`).join('')
-      || '<tr><td colspan="8" class="empty">No open positions. Shorts appear here once Alpaca fills them, until they are bought back at the close 30 days later.</td></tr>';
+      || '<tr><td colspan="8" class="empty">No open positions. Shorts appear here once Alpaca fills them, until they are bought back market-on-close 30 calendar days after the fill.</td></tr>';
   }
 
   function renderOrders() {

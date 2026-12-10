@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SecForm4Strategy Live</title>
-<meta name="description" content="SEC Form 4 insider sales, scored by a gradient-boosted model and shorted on an Alpaca paper account, in real time.">
+<meta name="description" content="SEC Form 4 insider sales, ranked by a gradient-boosted classifier and shorted on an Alpaca paper account, from the moment EDGAR accepts the filing.">
 <script>try { if (localStorage.getItem('sf4-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { /* storage unavailable */ }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,7 +47,7 @@
     <div>
       <p class="eyebrow">Live trading desk &middot; paper account</p>
       <h1 id="live-title">Insider sales in, <span class="grad">short decisions out</span>.</h1>
-      <p class="lede">Every Form 4 sale that SEC accepts is parsed, priced, turned into features and scored by the model. When the model's probability of a fall of more than 5% in 30 days reaches the cutoff, a short order goes to Alpaca.</p>
+      <p class="lede">Every Form 4 sale that SEC accepts is parsed, priced, turned into features and scored. A score at or above the cutoff sends a short order to Alpaca, entered at the next market print after acceptance and bought back 30 calendar days later. The score ranks the chance of a 30-day return below &minus;5%; it is not a calibrated probability.</p>
     </div>
     <button id="replay-toggle" class="btn replay-btn" type="button" aria-pressed="false" title="Replay the runs in live.json, one every 3 seconds">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg><span>Replay</span>
@@ -143,7 +143,7 @@
     <p id="pf-chart-empty" class="empty" hidden>Not enough equity history yet.</p>
   </div>
   <div class="card">
-    <div class="card-head"><h2>Open positions</h2><span class="muted">each short is bought back at the close 30 days after its fill; closed shorts show in Orders as Buy to close</span></div>
+    <div class="card-head"><h2>Open positions</h2><span class="muted">each short is bought back market-on-close on the first session 30 calendar days after its fill; closed shorts show in Orders as Buy to close</span></div>
     <div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Symbol</th><th scope="col">Side</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Entry</th><th scope="col" class="num">Price</th><th scope="col" class="num">Market value</th><th scope="col" class="num">Unrealized P&amp;L</th><th scope="col" class="num">%</th></tr></thead>
       <tbody id="pf-positions"></tbody>
@@ -168,7 +168,7 @@
     <div class="updated"><span id="md-delayed" class="delayed" hidden>Data delayed</span></div>
   </div>
   <div class="callout">
-    <p><b>How to read this page.</b> The model gives each filing a probability that the stock falls by more than 5% in 30 days (a short winner). Walk-forward folds choose the hyper-parameters and the probability cutoff. The model is then scored once on a time-ordered holdout: the latest filings, which the selection never saw. Every number below comes from that holdout.</p>
+    <p><b>How to read this page.</b> The model scores each filing for a short winner: a return below &minus;5% from the next market print after SEC acceptance to the first close 30 calendar days later. Purged walk-forward folds, ordered by acceptance time, choose the hyper-parameters and the score cutoff. The model is then scored once on a time-ordered holdout, the latest filings, which the selection never saw. Every number below comes from that holdout. The scores rank rows; they are not calibrated probabilities, so the cutoff is a rank threshold. Returns exclude borrow fees, slippage and commissions.</p>
     <p id="md-verdict" class="verdict-line"></p>
   </div>
   <div class="model-top">
@@ -183,7 +183,7 @@
         <thead><tr><th scope="col">Predictor</th><th scope="col" class="num">AP</th><th scope="col" class="num">ROC-AUC</th><th scope="col" class="num">Median short return</th><th scope="col" class="num">Shorts</th></tr></thead>
         <tbody id="md-metrics"></tbody>
       </table></div>
-      <p class="note">AP is the average precision of the ranking of short winners; the base rate baseline predicts one constant probability and scores the holdout's share of short winners. Ticker history predicts the ticker's past share of short winners. Shorts are the rows at or above the probability cutoff. A short return is the negated actual return, so a positive value is a profit.</p>
+      <p class="note">AP is the average precision of the ranking of short winners; the base rate baseline predicts one constant probability and scores the holdout's share of short winners. Ticker history predicts the ticker's past share of short winners. Shorts are the rows at or above the score cutoff. A short return is the negated actual return, so a positive value is a profit, before borrow fees and costs.</p>
     </div>
   </div>
   <div class="charts">

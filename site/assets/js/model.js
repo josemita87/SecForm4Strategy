@@ -21,9 +21,9 @@ export function createModel(root) {
       ['Training rows', num(d.train_rows)],
       ['Holdout rows', num(d.test_rows)],
       ['Holdout starts', utcStamp(d.test_start).replace(/, 00:00 UTC$/, '')],
-      ['Short winner', isNum(d.label_return) ? `30-day return < ${pct(d.label_return, 0)}` : DASH],
+      ['Short winner', isNum(d.label_return) ? `30-day return from entry < ${pct(d.label_return, 0)}` : DASH],
       ['Holdout base rate', pct(d.base_rate, 1, false)],
-      ['Probability cutoff', isNum(d.probability_cutoff) ? `short when p \u2265 ${pct(d.probability_cutoff, 0, false)}` : DASH],
+      ['Score cutoff', isNum(d.probability_cutoff) ? `short when score \u2265 ${d.probability_cutoff.toFixed(2)}` : DASH],
     ];
     $('#md-facts').innerHTML = facts.map(([k, v]) => `<div class="fact"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     const params = Object.entries(d.params ?? {});
@@ -36,7 +36,7 @@ export function createModel(root) {
       parts.push(`On the holdout, the model's average precision is ${ratio(m.average_precision)}, against ${ratio(d.base_rate)} for a constant predictor${m.average_precision <= d.base_rate ? '; the model does not rank short winners better than chance' : ''}.`);
     }
     if (isNum(m?.n_shorts) && m.n_shorts > 0) {
-      parts.push(`The ${num(m.n_shorts)} rows it would short returned a median of ${pct(m.median_return)} and a mean of ${pct(m.short_return)} as shorts.`);
+      parts.push(`The ${num(m.n_shorts)} rows it would short returned a median of ${pct(m.median_return)} and a mean of ${pct(m.short_return)} as shorts, before borrow fees, slippage and commissions.`);
     }
     $('#md-verdict').textContent = parts.join(' ');
   }
@@ -80,16 +80,16 @@ export function createModel(root) {
     $('#md-thr-card').hidden = !th.length;
     if (th.length) {
       const active = data.probability_cutoff;
-      const x = th.map((r) => `\u2265 ${pct(r.cutoff, 0, false)}`);
+      const x = th.map((r) => `\u2265 ${r.cutoff.toFixed(2)}`);
       const isActive = th.map((r) => Math.abs(r.cutoff - active) < 1e-9);
       plot($('#md-thr'), [
-        { x, y: th.map((r) => r.n_shorts), type: 'bar', name: 'Shorts', text: th.map((r) => (isNum(r.n_shorts) ? r.n_shorts.toLocaleString('en-US') : '')), textposition: 'outside', cliponaxis: false, textfont: { color: k.muted, size: 12 }, marker: { color: isActive.map((a) => (a ? k.accent : alpha(k.accent, 0.4))) }, hovertemplate: 'Cutoff %{x}<br><b>%{y:,}</b> shorts<extra></extra>', xaxis: 'x', yaxis: 'y' },
-        { x, y: th.map((r) => r.median_return), type: 'scatter', mode: 'lines+markers', name: 'Median short return', line: { color: k.accent2, width: 2 }, marker: { size: 9, color: k.accent2, line: { color: k.panel, width: 2 } }, hovertemplate: 'Cutoff %{x}<br>Median short return <b>%{y:.1%}</b><extra></extra>', xaxis: 'x2', yaxis: 'y2' },
-        { x, y: th.map((r) => r.mean_return), type: 'scatter', mode: 'lines+markers', name: 'Mean short return', line: { color: k.base, width: 2, dash: 'dot' }, marker: { size: 7, color: k.base, line: { color: k.panel, width: 2 } }, hovertemplate: 'Cutoff %{x}<br>Mean short return <b>%{y:.1%}</b><extra></extra>', xaxis: 'x2', yaxis: 'y2' },
+        { x, y: th.map((r) => r.n_shorts), type: 'bar', name: 'Shorts', text: th.map((r) => (isNum(r.n_shorts) ? r.n_shorts.toLocaleString('en-US') : '')), textposition: 'outside', cliponaxis: false, textfont: { color: k.muted, size: 12 }, marker: { color: isActive.map((a) => (a ? k.accent : alpha(k.accent, 0.4))) }, hovertemplate: 'Score cutoff %{x}<br><b>%{y:,}</b> shorts<extra></extra>', xaxis: 'x', yaxis: 'y' },
+        { x, y: th.map((r) => r.median_return), type: 'scatter', mode: 'lines+markers', name: 'Median short return', line: { color: k.accent2, width: 2 }, marker: { size: 9, color: k.accent2, line: { color: k.panel, width: 2 } }, hovertemplate: 'Score cutoff %{x}<br>Median short return <b>%{y:.1%}</b><extra></extra>', xaxis: 'x2', yaxis: 'y2' },
+        { x, y: th.map((r) => r.mean_return), type: 'scatter', mode: 'lines+markers', name: 'Mean short return', line: { color: k.base, width: 2, dash: 'dot' }, marker: { size: 7, color: k.base, line: { color: k.panel, width: 2 } }, hovertemplate: 'Score cutoff %{x}<br>Mean short return <b>%{y:.1%}</b><extra></extra>', xaxis: 'x2', yaxis: 'y2' },
       ], baseLayout({
         grid: { rows: 2, columns: 1, pattern: 'independent' },
         xaxis: { ...L.xaxis, type: 'category', showticklabels: false, matches: 'x2' },
-        xaxis2: { ...L.xaxis, type: 'category', anchor: 'y2', title: { text: 'Short when the probability is', font: { color: k.muted, size: 12 } } },
+        xaxis2: { ...L.xaxis, type: 'category', anchor: 'y2', title: { text: 'Short when the score is at least', font: { color: k.muted, size: 12 } } },
         yaxis: { ...L.yaxis, domain: [0.56, 1], title: { text: 'Shorts', font: { color: k.muted, size: 12 } }, tickformat: ',' },
         yaxis2: { ...L.yaxis, domain: [0, 0.44], anchor: 'x2', tickformat: '.0%', title: { text: 'Short return', font: { color: k.muted, size: 12 } } },
         showlegend: false, bargap: 0.45, margin: { ...L.margin, t: 8 },
