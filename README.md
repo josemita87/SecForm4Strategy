@@ -75,7 +75,7 @@ Every queue has a dead-letter queue with a CloudWatch alarm that emails through 
 
 ![Site architecture](docs/diagrams/site-architecture.drawio.svg)
 
-A static site on S3 behind CloudFront shows the project in five pages: Story, Live, Portfolio, Model and Explore. A CloudFront Function checks a password on every request. The `site-publisher` Lambda writes the pages' `data/*.json` every minute while either path is on, and after each `live-score` run. Viewers read only these pre-built files, so no request reaches the lakehouse, Step Functions or Alpaca. The design and its security are in [docs/site.md](docs/site.md).
+A static site on S3 behind CloudFront shows the project in five pages: Story, Live, Portfolio, Model and Explore. A CloudFront Function checks a password on every request. The `site-publisher` Lambda writes the pages' `data/*.json` every 30 minutes while either path is on, and after each `live-score` run. Viewers read only these pre-built files, so no request reaches the lakehouse, Step Functions or Alpaca. The design and its security are in [docs/site.md](docs/site.md).
 
 ### CI/CD
 

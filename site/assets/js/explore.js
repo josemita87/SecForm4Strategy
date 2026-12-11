@@ -1,4 +1,4 @@
-// Explore page: largest insider sales and insider clusters of the last 7 days, as tiles, charts and tables.
+// Explore page: largest insider disposals and insider clusters of the last 7 days, as tiles, charts and tables.
 import { baseLayout, plot, tokens } from './charts.js';
 import { DASH, Poller, ago, badge, compactMoney, esc, etStamp, load, num } from './util.js';
 
@@ -11,7 +11,7 @@ export function createExplore(root) {
   function renderTiles(sales, clusters) {
     const top = sales[0];
     $('#ex-k-top').textContent = top ? compactMoney(top.value) : DASH;
-    $('#ex-k-top-s').textContent = top ? `${top.ticker ?? DASH} \u00b7 ${top.insider ?? DASH}` : 'no sales listed';
+    $('#ex-k-top-s').textContent = top ? `${top.ticker ?? DASH} \u00b7 ${top.insider ?? DASH}` : 'no disposals listed';
     $('#ex-k-tickers').textContent = num(new Set(sales.map((r) => r.ticker).filter(Boolean)).size);
     $('#ex-k-insiders').textContent = num(new Set(sales.map((r) => r.insider).filter(Boolean)).size);
     $('#ex-k-clusters').textContent = num(clusters.length);

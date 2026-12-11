@@ -360,7 +360,7 @@ The `iam` module creates three kinds of role:
 | `secform4strategy-<service>` | `ecs-tasks.amazonaws.com` | The service's code in an ECS task | Only the queues and data that service uses, from `task_access` |
 | `secform4strategy-live-<service>` | `lambda.amazonaws.com` | The service's code in a Lambda function | `AWSLambdaBasicExecutionRole` (CloudWatch Logs), plus the entries in `lambda_access` |
 
-In ECS, the execution role reads the secrets from SSM and injects them as environment variables, so the task roles hold no SSM permission. The injection is per task definition: only the inference task definition names the Alpaca keys. The execution role can read every parameter under `/secform4strategy/*`, so on ECS that isolation rests on the task definitions, not on IAM. In Lambda, the function's own role reads them, so the Lambda roles that use secrets hold an SSM capability. The master-index and scraper services hold `read-secrets`. The inference and site-publisher services hold `read-alpaca-keys`, which covers only the two Alpaca keys.
+In ECS, the execution role reads the secrets from SSM and injects them as environment variables, so the task roles hold no SSM permission. The injection is per task definition: only the inference task definition names the Alpaca keys. The execution role can read every parameter under `/secform4strategy/*`, so on ECS that isolation rests on the task definitions, not on IAM. In Lambda, the function's own role reads them, so the Lambda roles that use secrets hold an SSM capability. The master-index and scraper services hold `read-secrets`. The inference, close-positions and site-publisher services hold `read-alpaca-keys`, which covers only the two Alpaca keys.
 
 ### Access per service
 

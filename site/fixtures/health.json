@@ -73,6 +73,12 @@
       "invocations_1h": 5,
       "errors_1h": 0,
       "p90_duration_ms": 9600
+    },
+    {
+      "name": "close-positions",
+      "invocations_1h": 5,
+      "errors_1h": 0,
+      "p90_duration_ms": 9600
     }
   ],
   "live_runs_24h": {

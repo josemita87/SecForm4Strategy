@@ -47,7 +47,7 @@
     <div>
       <p class="eyebrow">Live trading desk &middot; paper account</p>
       <h1 id="live-title">Insider sales in, <span class="grad">short decisions out</span>.</h1>
-      <p class="lede">Every Form 4 sale that SEC accepts is parsed, priced, turned into features and scored. A score at or above the cutoff sends a short order to Alpaca, entered at the next market print after acceptance and bought back 30 calendar days later. The score ranks the chance of a 30-day return below &minus;5%; it is not a calibrated probability.</p>
+      <p class="lede">Every Form 4 sale that SEC accepts is parsed, priced, turned into features and scored. A score at or above the cutoff sends a market order to Alpaca at once, filled in session or queued for the next open, and bought back at the close of the first session 30 calendar days after the fill. The training label instead enters at the next scheduled print, so a live entry is earlier than the labelled one. The score ranks the chance of a 30-day return below &minus;5%; it is not a calibrated probability.</p>
     </div>
     <button id="replay-toggle" class="btn replay-btn" type="button" aria-pressed="false" title="Replay the runs in live.json, one every 3 seconds">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg><span>Replay</span>
@@ -77,7 +77,7 @@
 
   <div id="replay-banner" class="replay-banner" hidden role="status">
     <span class="replay-tag">REPLAY</span>
-    <span class="replay-copy">Recorded runs from live.json, replayed one every 3 s. <span id="replay-text"></span></span>
+    <span class="replay-copy"><span id="replay-source">Recorded runs from live.json</span>, replayed one every 3 s. <span id="replay-text"></span></span>
     <span class="replay-actions"><button id="replay-again" class="btn small" type="button">Replay again</button><button id="replay-exit" class="btn small" type="button">Back to live</button></span>
     <span class="replay-progress"><i id="replay-bar"></i></span>
   </div>
@@ -94,7 +94,7 @@
         </dl>
       </div>
       <div id="feed" class="feed" aria-live="polite" aria-relevant="additions"></div>
-      <p id="feed-empty" class="empty-state">No live-score runs yet. A run starts within about a minute of SEC accepting a new Form 4 sale.</p>
+      <p id="feed-empty" class="empty-state">No live-score runs yet. A run starts a minute or two after SEC accepts a new Form 4 sale: the poller runs every minute, and the scraper and store steps add seconds each, more when they start cold.</p>
     </div>
 
     <aside class="health card" aria-labelledby="health-title">
@@ -168,7 +168,7 @@
     <div class="updated"><span id="md-delayed" class="delayed" hidden>Data delayed</span></div>
   </div>
   <div class="callout">
-    <p><b>How to read this page.</b> The model scores each filing for a short winner: a return below &minus;5% from the next market print after SEC acceptance to the first close 30 calendar days later. Purged walk-forward folds, ordered by acceptance time, choose the hyper-parameters and the score cutoff. The model is then scored once on a time-ordered holdout, the latest filings, which the selection never saw. Every number below comes from that holdout. The scores rank rows; they are not calibrated probabilities, so the cutoff is a rank threshold. Returns exclude borrow fees, slippage and commissions.</p>
+    <p><b>How to read this page.</b> The model scores each filing for a short winner: a return below &minus;5% from the next market print after SEC acceptance to the first close 30 calendar days later. Purged walk-forward folds, ordered by acceptance time, choose the hyper-parameters and the score cutoff. The model is then scored once on a time-ordered holdout, the latest filings, which the selection never saw. Every metric in the tables below comes from that holdout; the fold chart shows the development folds the selection used. The scores rank rows; they are not calibrated probabilities, so the cutoff is a rank threshold. Returns exclude borrow fees, slippage and commissions.</p>
     <p id="md-verdict" class="verdict-line"></p>
   </div>
   <div class="model-top">
@@ -193,14 +193,14 @@
     </div>
     <div class="card chart-card" id="md-thr-card">
       <div class="card-head"><h2>Cutoff trade-off</h2><span class="muted">holdout; the active cutoff is highlighted</span></div>
-      <div id="md-thr" class="chart tall" role="img" aria-label="Number of shorts and median and mean short return for each probability cutoff"></div>
+      <div id="md-thr" class="chart tall" role="img" aria-label="Number of shorts and median and mean short return for each score cutoff"></div>
     </div>
     <div class="card chart-card" id="md-cum-card">
       <div class="card-head"><h2>Shorts vs shorting SPY</h2><span class="muted">holdout; each short adds its 30-day return once; SPY shorted over the same windows</span></div>
       <div id="md-cum" class="chart tall" role="img" aria-label="Summed return of the holdout shorts and of shorting SPY over the same windows"></div>
     </div>
     <div class="card chart-card" id="md-imp-card">
-      <div class="card-head"><h2>Feature importance</h2><span class="muted">permutation importance on the holdout, top 15</span></div>
+      <div class="card-head"><h2>Feature importance</h2><span class="muted">permutation importance on a 20,000-row sample of the holdout, 3 repeats, top 15</span></div>
       <div id="md-imp" class="chart tall" role="img" aria-label="Permutation importance of the top features"></div>
     </div>
   </div>
@@ -213,23 +213,23 @@
     <div class="updated">Updated <span id="ex-updated" data-ago="">&mdash;</span> <span id="ex-delayed" class="delayed" hidden>Data delayed</span></div>
   </div>
   <div class="kpis">
-    <div class="kpi hero-kpi"><div class="kpi-k">Largest single sale</div><div class="kpi-v" id="ex-k-top">&mdash;</div><div class="kpi-s" id="ex-k-top-s">&mdash;</div></div>
-    <div class="kpi"><div class="kpi-k">Tickers listed</div><div class="kpi-v" id="ex-k-tickers">&mdash;</div><div class="kpi-s">in the sales below</div></div>
+    <div class="kpi hero-kpi"><div class="kpi-k">Largest single disposal</div><div class="kpi-v" id="ex-k-top">&mdash;</div><div class="kpi-s" id="ex-k-top-s">&mdash;</div></div>
+    <div class="kpi"><div class="kpi-k">Tickers listed</div><div class="kpi-v" id="ex-k-tickers">&mdash;</div><div class="kpi-s">in the disposals below</div></div>
     <div class="kpi"><div class="kpi-k">Insiders listed</div><div class="kpi-v" id="ex-k-insiders">&mdash;</div><div class="kpi-s">distinct names</div></div>
     <div class="kpi"><div class="kpi-k">Clustered tickers</div><div class="kpi-v" id="ex-k-clusters">&mdash;</div><div class="kpi-s" id="ex-k-clusters-s">several insiders selling</div></div>
   </div>
   <div class="cols2">
     <div class="card chart-card" id="ex-sales-card">
-      <div class="card-head"><h2>Largest sales by value</h2><span class="muted">shares at the sale price reported on the filing</span></div>
+      <div class="card-head"><h2>Largest disposals by value</h2><span class="muted">non-derivative shares disposed of, at the price on the filing</span></div>
       <div id="ex-sales-chart" class="chart" role="img" aria-label="Disclosed value of the largest insider sales of the last 7 days, by ticker"></div>
     </div>
     <div class="card chart-card" id="ex-cluster-card">
-      <div class="card-head"><h2>Clusters by insider count</h2><span class="muted">distinct insiders selling one ticker in the window</span></div>
+      <div class="card-head"><h2>Clusters by insider count</h2><span class="muted">distinct insiders disposing of one ticker in the window</span></div>
       <div id="ex-cluster-chart" class="chart" role="img" aria-label="Number of distinct insiders selling each clustered ticker in the last 7 days"></div>
     </div>
   </div>
   <div class="card">
-    <div class="card-head"><h2>Largest sales</h2></div>
+    <div class="card-head"><h2>Largest disposals</h2></div>
     <div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Ticker</th><th scope="col">Insider</th><th scope="col">Role</th><th scope="col" class="num">Shares</th><th scope="col" class="num">Value</th><th scope="col">Accepted</th></tr></thead>
       <tbody id="ex-sales"></tbody>
