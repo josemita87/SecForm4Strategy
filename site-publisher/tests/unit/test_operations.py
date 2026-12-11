@@ -23,7 +23,7 @@ from operations import (
     steps,
     tickers,
 )
-from schemas import QueueHealth, Skip
+from schemas import OrderOutcome, QueueHealth, Skip
 from secform4strategy_clients.records import (
     BrokerAccount,
     BrokerOrder,
@@ -50,7 +50,13 @@ OUTPUT = {
     'shorts': [KEY],
     'probability_cutoff': 0.55,
     'predictions': [
-        {'key': KEY, 'ticker': 'DBX', 'accepted_at': '2026-11-23T14:30:00Z', 'probability': 0.71},
+        {
+            'key': KEY,
+            'ticker': 'DBX',
+            'accepted_at': '2026-11-23T14:30:00Z',
+            'probability': 0.71,
+            'order_outcome': 'submitted',
+        },
         {'key': 'TGT@2026-11-23T14:31Z', 'ticker': 'TGT', 'accepted_at': '2026-11-23T14:31:00Z', 'probability': 0.2},
     ],
 }
@@ -213,10 +219,24 @@ class TestLiveReport:
             'accepted_at': '2026-11-23T14:30:00Z',
             'probability': 0.71,
             'shorted': True,
+            'order_outcome': 'submitted',
             'order': {'id': 'o-1', 'status': 'filled', 'filled_avg_price': 27.1},
         }
         assert (failed['error'], failed['steps'][0]['status']) == ('ValueError: boom', 'FAILED')
         assert [run['skip'] for run in report['runs']] == [None, None, None]
+
+    def test_a_short_the_broker_refuses_keeps_its_outcome_and_has_no_order(self) -> None:
+        output = {
+            **OUTPUT,
+            'predictions': [{**OUTPUT['predictions'][0], 'order_outcome': 'untradable'}],
+        }
+        (run,) = live_report(T0, True, [RunSource(execution('SUCCEEDED', output), ())], []).runs
+        (filing,) = run.filings
+        assert (filing.shorted, filing.order_outcome, filing.order) == (True, OrderOutcome.UNTRADABLE, None)
+
+    def test_a_prediction_without_an_outcome_keeps_none(self) -> None:
+        (run,) = live_report(T0, True, [RunSource(execution('SUCCEEDED', OUTPUT), ())], []).runs
+        assert [f.order_outcome for f in run.filings] == [OrderOutcome.SUBMITTED, None]
 
     def test_a_run_without_a_sale_shows_its_input_tickers(self) -> None:
         output = {'tickers': [], 'scored': 0, 'shorts': [], 'predictions': []}

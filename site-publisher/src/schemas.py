@@ -50,6 +50,17 @@ class Skip(StrEnum):
     STALE = 'stale'
 
 
+class OrderOutcome(StrEnum):
+    """What placing a short's order did, as inference recorded it."""
+
+    SUBMITTED = 'submitted'
+    PLACED_BEFORE = 'placed_before'
+    #: The broker does not trade or short the symbol
+    UNTRADABLE = 'untradable'
+    REJECTED = 'rejected'
+    FAILED = 'failed'
+
+
 class Section(StrEnum):
     """The site's data files, each written to ``data/<section>.json``."""
 
@@ -73,7 +84,7 @@ def file_name(section: Section) -> str:
 
 
 class Mode(StrEnum):
-    """What an invocation publishes: ``live`` after each live-score run, ``all`` on the minute schedule."""
+    """What an invocation publishes: ``live`` after each live-score run, ``all`` on the 30-minute schedule."""
 
     ALL = 'all'
     LIVE = 'live'
@@ -141,12 +152,16 @@ class OrderFill(Record):
 
 
 class Prediction(Record):
-    """One row of inference's ``predictions`` output: its probability of a short winner, None in older runs."""
+    """One row of inference's ``predictions`` output: its probability of a short winner and its order outcome.
+
+    Both are None in runs from before the field was added.
+    """
 
     key: str
     ticker: str
     accepted_at: UtcTime
     probability: float | None = None
+    order_outcome: OrderOutcome | None = None
 
 
 class LiveFiling(Prediction):

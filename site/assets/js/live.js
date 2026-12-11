@@ -1,6 +1,6 @@
 // Live page: run feed with per-filing stage animation, replay mode, status strip and health panel.
 import {
-  DASH, ORDER_TONE, Poller, STALE_S, anchorClock, badge, dur, esc, etShort, etTime, frag, isNum, load, marketState, median,
+  DASH, FIXTURES, ORDER_TONE, Poller, STALE_S, anchorClock, badge, dur, esc, etShort, etTime, frag, isNum, load, marketState, median,
   now, num, prefersReducedMotion, t, toast, versionStamp, money,
 } from './util.js';
 
@@ -42,6 +42,11 @@ function gauge(p, cutoff) {
   </div><div class="gauge-scale"><span>0</span><span>0.50</span><span>1.00</span></div>`;
 }
 
+// A short the broker refused or failed on never reached the market, so the card must not read as a position
+const NO_ORDER = { untradable: ['bad', 'not shortable, no order'], rejected: ['bad', 'order rejected'], failed: ['warn', 'order failed, left for a retry'] };
+const refused = (f) => NO_ORDER[f.order_outcome];
+const traded = (f) => f.shorted && !refused(f);
+
 function orderChip(f) {
   const o = f.order;
   if (o) {
@@ -50,10 +55,12 @@ function orderChip(f) {
     const label = status === 'filled' ? `Filled${price}` : ['new', 'accepted', 'pending_new'].includes(status) ? 'Queued for the open' : status.replace(/_/g, ' ');
     return `<span class="chip ${ORDER_TONE[status] ?? 'muted'}" title="Alpaca order ${esc(o.id ?? '')}: ${esc(status)}"><b>Alpaca</b> ${esc(label)}</span>`;
   }
+  if (refused(f)) { const [tone, label] = refused(f); return `<span class="chip ${tone}"><b>Alpaca</b> ${esc(label)}</span>`; }
   return f.shorted ? '<span class="chip warn"><b>Alpaca</b> order not reported yet</span>' : '<span class="chip muted">No order</span>';
 }
 
 function verdictText(f, cutoff) {
+  if (refused(f)) return f.order_outcome === 'untradable' ? 'Not shortable' : 'No order';
   if (f.shorted) return 'Shorted';
   if (isNum(f.probability) && isNum(cutoff) && f.probability < cutoff) return 'Skipped';
   return 'Not traded';
@@ -63,7 +70,8 @@ function filingCard(run, f, cutoff) {
   const times = filingTimes(run, f);
   const lat = latencyS(run, f);
   const verdict = verdictText(f, cutoff);
-  const reason = f.shorted ? `score ${prob(f.probability)} reaches the ${prob(cutoff)} cutoff`
+  const reason = refused(f) ? `score ${prob(f.probability)} reaches the ${prob(cutoff)} cutoff, but Alpaca placed nothing`
+    : f.shorted ? `score ${prob(f.probability)} reaches the ${prob(cutoff)} cutoff`
     : verdict === 'Skipped' ? `score ${prob(f.probability)} is below the ${prob(cutoff)} cutoff` : isNum(f.probability) ? 'no short order was placed' : 'no score recorded';
   const stages = [
     ['accepted', 'SEC accepted'], ['stored', 'Parsed & stored'], ['priced', 'Priced'], ['labelled', 'Features built'], ['scored', 'Scored'], ['decided', verdict],
@@ -75,11 +83,11 @@ function filingCard(run, f, cutoff) {
     return Math.round(250 + (Number.isFinite(off) ? Math.max(0, off) / total : i / 5) * 2100);
   });
   for (let i = 1; i < delays.length; i += 1) delays[i] = Math.max(delays[i], delays[i - 1] + 180);
-  return `<article class="card filing ${f.shorted ? 'is-short' : 'is-skip'}" data-key="${esc(f.key)}" data-delays="${delays.join(',')}" tabindex="-1">
+  return `<article class="card filing ${traded(f) ? 'is-short' : 'is-skip'}" data-key="${esc(f.key)}" data-delays="${delays.join(',')}" tabindex="-1">
     <div class="filing-head">
       <div class="ticker">${esc(f.ticker ?? DASH)}</div>
       <div class="filing-meta"><span>Form 4 sale</span><span>accepted ${esc(etTime(f.accepted_at))}</span></div>
-      <div class="verdict ${f.shorted ? 'short' : 'skip'}">${f.shorted ? '<span class="verdict-arrow" aria-hidden="true">&#8600;</span>' : ''}${esc(verdict.toUpperCase())}</div>
+      <div class="verdict ${traded(f) ? 'short' : 'skip'}">${traded(f) ? '<span class="verdict-arrow" aria-hidden="true">&#8600;</span>' : ''}${esc(verdict.toUpperCase())}</div>
     </div>
     <div class="filing-body">
       <div class="pred">
@@ -127,7 +135,7 @@ function lineItem(run, tone, text) {
 // Why a finished run scored nothing, from the publisher's skip field; older live.json has none
 const SKIP = {
   no_sale: ['Not a sale', 'only insider sales are scored'],
-  stale: ['Older than 60 min', ''],
+  stale: ['Too old to trade', 'accepted before the 60-minute window, counted from now in session and from the last close outside one'],
 };
 
 function skippedCard(run) {
@@ -240,7 +248,7 @@ export function createLive(root) {
   function renderSummary() {
     const runs = (live?.runs ?? []).filter(Boolean);
     const pairs = runs.flatMap((r) => (r.filings ?? []).filter(Boolean).map((f) => [r, f]));
-    const shorts = pairs.filter(([, f]) => f.shorted).length;
+    const shorts = pairs.filter(([, f]) => traded(f)).length;
     const lat = median(pairs.map(([r, f]) => latencyS(r, f)));
     const failed = runs.filter((r) => FAILED.has(r.status)).length;
     $('#sum-filings').textContent = pairs.length;
@@ -253,7 +261,7 @@ export function createLive(root) {
     const enabled = live?.poller_enabled ?? health?.switches?.live_poller;
     const poller = $('#st-poller');
     poller.dataset.state = enabled === true ? 'on' : enabled === false ? 'off' : 'unknown';
-    $('#st-poller-text').textContent = enabled === true ? 'Polling SEC on weekdays, 07:55–16:00 ET' : enabled === false ? 'Poller switched off' : 'Poller state unknown';
+    $('#st-poller-text').textContent = enabled === true ? 'Weekdays 07:55–16:00 ET' : enabled === false ? 'Poller switched off' : 'Poller state unknown';
     $('#st-threshold').textContent = isNum(live?.probability_cutoff) ? `score \u2265 ${prob(live.probability_cutoff)}` : DASH;
     const model = health?.model;
     $('#st-model').textContent = model?.version ?? DASH;
@@ -330,6 +338,8 @@ export function createLive(root) {
 
   // Replay: the runs in live.json, oldest first, one every REPLAY_EVERY_MS, through the same feed.
   const banner = $('#replay-banner');
+  // Fixture runs are sample data, so the banner must not call them a recording
+  if (FIXTURES) $('#replay-source').textContent = 'Sample runs from the fixture file';
   const toggle = $('#replay-toggle');
 
   function replayStep() {
