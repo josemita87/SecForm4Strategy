@@ -862,7 +862,7 @@ const P_STORE = ({
       ${card(60, 215, `<tspan class="t-sys">BT4</tspan> · <tspan class="i-sys">BI4</tspan>`, ["one row per transaction", "key: hash of accession, table, position", "written by kafka-to-store"])}
       ${card(60, 420, "P", ["one row per ticker and day", "key: ticker@date", "adjusted and as-traded closes"])}
       ${edge({ d: "M440 300 C 480 300, 490 395, 525 405" })}
-      ${edge({ d: "M440 505 C 480 505, 490 430, 525 425" })}
+      <g data-sys="t">${edge({ d: "M440 505 C 480 505, 490 430, 525 425" })}</g>
       ${node({ x: 525, y: 380, w: 250, k: "compute", i: "fargate", t: "target", sub: "next print, features" })}
       ${card(850, 215, "RT4", ["training rows: features + label", "label: pct_change, label_known_at", "key: ticker@next print"], { id: "fg-rt4" })}
       ${card(850, 420, "BIR4", ["inference rows: features only", "no label", "key: ticker@next print"], { id: "fg-bir4", sys: "i" })}
@@ -1521,7 +1521,7 @@ const P_PERF = ({
 });
 
 /* ===================== Results ===================== */
-const SMOKE = [["poller λ", "new filing"], ["scraper λ", "transactions"], ["kafka-to-store λ", "BI4 upserted"], ["EventBridge Pipe", "started live-score"], ["yahoo-connect λ", "prices → P"], ["target λ", "row → BIR4"], ["inference λ", "scored, order sent"], ["Alpaca paper", "placed, then cancelled"]];
+const SMOKE = [["poller λ", "new filing"], ["scraper λ", "transactions"], ["kafka-to-store λ", "BI4 upserted"], ["EventBridge Pipe", "started live-score"], ["yahoo-connect λ", "closes → event"], ["target λ", "row → BIR4"], ["inference λ", "scored, order sent"], ["Alpaca paper", "placed, then cancelled"]];
 const hx9 = h => 110 + h / 36 * 1380;
 const SWEEP = [["0.30", 41650, 0.27], ["0.35", 40059, 0.29], ["0.40", 36227, 0.39], ["0.45", 29790, 0.62], ["0.50", 21350, 0.94], ["0.55", 12141, 2.01], ["0.60", 5653, 2.93], ["0.65", 1647, 6.99], ["0.70", 314, 9.89], ["0.75", 52, 16.36]];
 const P_RESULTS = ({
@@ -1752,7 +1752,7 @@ const P_OVERVIEW = ({
       ${ICO(735, 248, "s3", "store", 26)}${ICO(767, 248, "table", "data", 26)}<text class="ft" x="735" y="296">Iceberg tables</text><text class="ft" x="735" y="316">on S3 + Glue</text>
       ${QC(-14, 45, 150, "Sched. · Sat 06:00", "int", 11, "sched")}${QC(-14, 515, 150, "Sched. · 1 min", "int", 11, "sched")}
       ${[["mi", 145, 180, "master-index", "lists filings"], ["sc", 430, 160, "scraper", "parses Form 4"], ["ks", 725, 195, "kafka-to-store", "upserts"], ["yc", 945, 190, "yahoo-connect", "daily prices"], ["tg", 1160, 180, "target", "features + label"], ["tr", 1460, 170, "training", "fits, saves"]].map(([id, x, w, t, sub]) => node({ id: `ob-${id}`, x, y: 36, w, h: 52, k: "compute", i: "fargate", t, sub })).join("")}
-      ${[["po", 145, 180, "poller", "every minute"], ["sc", 430, 160, "scraper", "parses Form 4"], ["ks", 725, 195, "kafka-to-store", "upserts"], ["yc", 945, 190, "yahoo-connect", "daily prices"], ["tg", 1160, 180, "target", "features, no label"], ["in", 1460, 170, "inference", "scores, orders"]].map(([id, x, w, t, sub]) => node({ id: `ol-${id}`, x, y: 506, w, h: 52, k: "compute", i: "lambda", t, sub })).join("")}
+      ${[["po", 145, 180, "poller", "every minute"], ["sc", 430, 160, "scraper", "parses Form 4"], ["ks", 725, 195, "kafka-to-store", "upserts"], ["yc", 945, 190, "yahoo-connect", "closes → event"], ["tg", 1160, 180, "target", "features, no label"], ["in", 1460, 170, "inference", "scores, orders"]].map(([id, x, w, t, sub]) => node({ id: `ol-${id}`, x, y: 506, w, h: 52, k: "compute", i: "lambda", t, sub })).join("")}
       ${QC(316, 112, 108, "filings")}${QC(586, 112, 136, "transactions", "int", 12)}
       <path class="edge" d="M300 88 V129 H328" marker-end="url(#ah)"/><path class="edge" d="M420 129 H452 V90" marker-end="url(#ah)"/>
       <path class="edge" d="M570 88 V129 H598" marker-end="url(#ah)"/><path class="edge" d="M715 129 H745 V90" marker-end="url(#ah)"/>
@@ -1770,7 +1770,7 @@ const P_OVERVIEW = ({
     </g>
     ${node({ s: 0, x: 735, y: 190, w: 170, h: 46, k: "data", i: "table", t: "BT4", sub: "batch transactions" })}
     ${node({ s: 0, x: 735, y: 335, w: 170, h: 46, k: "data", i: "table", t: "BI4", sub: "live transactions" })}
-    <g data-hl="1">${node({ s: 0, x: 960, y: 190, w: 150, h: 191, k: "data", i: "table", t: "P", sub: "prices" })}</g>
+    ${node({ s: 0, x: 960, y: 190, w: 150, h: 191, k: "data", i: "table", t: "P", sub: "prices · batch only" })}
     <g data-hl="1">${node({ s: 0, x: 1170, y: 190, w: 150, h: 191, k: "data", i: "table", t: "RT4", sub: "labelled rows" })}</g>
     ${node({ s: 0, x: 1340, y: 335, w: 112, h: 46, k: "data", i: "table", t: "BIR4" })}
     <g data-hl="1">${node({ s: 0, x: 1470, y: 190, w: 155, h: 191, k: "store", i: "s3", t: "models/", sub: "latest.json" })}</g>
@@ -1783,8 +1783,7 @@ const P_OVERVIEW = ({
       <path class="edge dashed" d="M1318 195 L1478 92" marker-end="url(#ah)"/>
       <path class="edge" d="M1547 88 V188" marker-end="url(#ah)"/>
       <path class="edge" d="M822 506 V383" marker-end="url(#ah)"/>
-      <path class="edge" d="M1060 506 V383" marker-end="url(#ah)"/><path class="edge dashed" d="M1010 381 V504" marker-end="url(#ah)"/>${OVL(1068, 452, "upserts")}
-      <path class="edge dashed" d="M905 377 L1166 502" marker-end="url(#ah)"/><path class="edge dashed" d="M1105 381 L1180 502" marker-end="url(#ah)"/>${OVL(1110, 480, "reads", "end")}
+      <path class="edge dashed" d="M905 377 L1166 502" marker-end="url(#ah)"/>${OVL(1105, 455, "reads", "end")}
       <path class="edge dashed" d="M1215 381 V504" marker-end="url(#ah)"/>${OVL(1223, 470, "past labels")}
       <path class="edge" d="M1325 506 L1392 383" marker-end="url(#ah)"/>
       <path class="edge dashed" d="M1430 381 L1490 504" marker-end="url(#ah)"/>
@@ -1797,7 +1796,7 @@ const P_OVERVIEW = ({
       <rect x="560" y="-14" width="44" height="28" rx="8" fill="none" stroke="var(--k-int)" stroke-width="1.6" stroke-dasharray="6 5"/>${OVL(612, 5, "Step Functions")}
       <line x1="740" y1="0" x2="780" y2="0" stroke="var(--faint)" stroke-width="2.2" stroke-dasharray="1 5" stroke-linecap="round"/>${OVL(788, 5, "external (SEC EDGAR, Yahoo Finance, Alpaca)")}
     </g>
-    ${label({ s: 1, x: 330, y: 205, a: "middle", t: "Where the paths meet:", cls: "acc" })}${label({ s: 1, x: 330, y: 231, a: "middle", t: "P, RT4 and models/", cls: "acc" })}
+    ${label({ s: 1, x: 330, y: 205, a: "middle", t: "Where the paths meet:", cls: "acc" })}${label({ s: 1, x: 330, y: 231, a: "middle", t: "RT4 and models/", cls: "acc" })}
   </g>`,
   step(el, s, r) { if (s === 1) r.later(() => stamp(el, 340, 520, "Shared", { rot: -6 }), 500); },
 });
@@ -2338,9 +2337,9 @@ section({
   h1: "Two paths on one feature store",
   parts: [{ ...P_OVERVIEW }, { ...P_LIVE }],
   map: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 1], [0, 0], [0, 0], [1, 5]],
-  spots: [null, {"r": [[6, 242, 1583, 151], [717, 422, 174, 56]], "l": [40, 430, "Batch: retrain → queues → BT4"]}, {"r": [[6, 688, 1583, 160], [717, 560, 174, 56]], "l": [40, 668, "Live: poller → queues → Pipe → live-score"]}, {"r": [[698, 408, 889, 221]], "l": [704, 404, "One Iceberg feature store on S3 + Glue"]}, {"r": [[931, 422, 154, 193], [1130, 422, 154, 193], [1416, 422, 159, 193]], "l": [704, 404, "Shared: P, RT4 and models/"]}, {"r": [[19, 480, 136, 60], [513, 480, 164, 60], [1416, 801, 164, 44]], "l": [180, 470, "External: SEC EDGAR, Yahoo, Alpaca"]}, null, null],
+  spots: [null, {"r": [[6, 242, 1583, 151], [717, 422, 174, 56]], "l": [40, 430, "Batch: retrain → queues → BT4"]}, {"r": [[6, 688, 1583, 160], [717, 560, 174, 56]], "l": [40, 668, "Live: poller → queues → Pipe → live-score"]}, {"r": [[698, 408, 889, 221]], "l": [704, 404, "One Iceberg feature store on S3 + Glue"]}, {"r": [[1130, 422, 154, 193], [1416, 422, 159, 193]], "l": [704, 404, "Shared: RT4 and models/"]}, {"r": [[19, 480, 136, 60], [513, 480, 164, 60], [1416, 801, 164, 44]], "l": [180, 470, "External: SEC EDGAR, Yahoo, Alpaca"]}, null, null],
   steps: [
-    { cap: "Each path writes its own transaction table; both share prices (P), labels (RT4) and the model, so training and live scoring use the same features (R4).",
+    { cap: "Each path writes its own transaction table; both share labels (RT4) and the model, so training and live scoring use the same features (R4).",
       notes: ["Section 4.1. Top: batch; bottom: live; middle: the Iceberg tables both use. Solid arrows write, dashed arrows read."] },
     { cap: "The batch path: Step Functions <code>retrain</code> runs six Fargate tasks; <code>filings</code> and <code>transactions</code> queues; writes BT4.",
       notes: ["Batch: Scheduler on Saturday, six tasks in order, SQS between the first three; kafka-to-store writes BT4."] },
@@ -2348,11 +2347,11 @@ section({
       notes: ["Live: a poll every minute of the trading day, queues between the Lambdas, then the Pipe starts live-score; kafka-to-store writes BI4."] },
     { cap: "The Iceberg band: each path writes <strong>its own transaction table</strong>. BT4 is the training set, BI4 the live one.",
       notes: ["BT4 and BI4 hold the same columns and come from the same parser. They stay separate so a live run can never add a row to the set a model is fitted on, and so a backfill can be rebuilt without touching live state.", "RT4 carries the label and <code>label_known_at</code>; BIR4 carries the same features with no label, because a live row's 30-day return does not exist yet."] },
-    { cap: "Where the paths meet: prices (P), labels (RT4) and the model.",
-      notes: ["The live target reads RT4 for past labels, under one rule shared with training: a label counts only once its exit close is strictly before this row's acceptance.", "Live inference reads the model that batch training wrote, through <code>latest.json</code> and the promotion gate."] },
+    { cap: "Where the paths meet: labels (RT4) and the model. Prices (P) are batch-only: the live yahoo-connect passes its closes in the event.",
+      notes: ["The live target reads RT4 for past labels, under one rule shared with training: a label counts only once its exit close is strictly before this row's acceptance.", "Live inference reads the model that batch training wrote, through <code>latest.json</code> and the promotion gate.", "P left the live path on 2026-11-26: live commits had grown it to 772 data files, half of them about 3 KB, and a scan took about 10 seconds."] },
     { cap: "External services: SEC EDGAR feeds both master-index and both scrapers; Yahoo both yahoo-connects; Alpaca receives the orders.",
       notes: ["SEC EDGAR is shared and rate-limited; Yahoo Finance gives prices; only inference talks to Alpaca."] },
-    { cap: "Each path writes its own transaction table; both share prices (P), labels (RT4) and the model, so training and live scoring use the same features (R4).",
+    { cap: "Each path writes its own transaction table; both share labels (RT4) and the model, so training and live scoring use the same features (R4).",
       notes: ["Everything together: one implementation, one store, two paths (R4)."] },
     { cap: "Both paths run the <strong>same container image</strong> with a different entry point: same feature code, no skew (<strong>D3</strong>).",
       notes: ["One image per service, two runtimes; the trade-off is image size, about 1 GB."] },
