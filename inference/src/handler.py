@@ -65,8 +65,8 @@ def handle(event: Mapping[str, Any], context: LambdaContext) -> dict[str, object
 
     Returns:
         The tickers, how many rows were scored, the keys of the rows at or above the probability cutoff, the
-        cutoff (None when nothing was scored), and each scored row's key, ticker, acceptance time and probability
-        of a short winner (the site's live feed reads them).
+        cutoff (None when nothing was scored), and each scored row's key, ticker, acceptance time, probability
+        of a short winner and order outcome (None below the cutoff); the site's live feed reads them.
 
     Raises:
         RetryableError: Orders, the calendar or the predictions write failed transiently; the state machine
@@ -109,5 +109,5 @@ def handle(event: Mapping[str, Any], context: LambdaContext) -> dict[str, object
         'scored': len(predictions),
         'shorts': shorts,
         'probability_cutoff': loaded.probability_cutoff,
-        'predictions': scored.to_dict('records'),
+        'predictions': [{**row, Col.ORDER_OUTCOME: outcomes.get(row[Col.KEY])} for row in scored.to_dict('records')],
     }

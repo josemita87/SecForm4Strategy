@@ -16,7 +16,7 @@ The training service (`training/src/main.py`) fits a `HistGradientBoostingClassi
 `training/src/spec.yaml` holds these model sections:
 
 - `short_return`: the label. A row is a short winner when its `pct_change` is below `-0.05`.
-- `model_params`: the fixed classifier parameters, `max_iter=500`, `early_stopping=true` and `validation_fraction=0.1`.
+- `model_params`: the fixed classifier parameters, `early_stopping=false`. The boosting rounds are a grid parameter, not a fixed one.
 - `param_grid`: the parameters the grid search tries on top of `model_params`.
 - `cutoff_grid`: the probability cutoffs from 0.30 to 0.80 in steps of 0.05. Training chooses the cutoff from this grid on the development folds and reports the holdout shorts at each cutoff. The site's `model.json` reports the holdout at the same cutoffs.
 - `min_fold_shorts`: a cutoff qualifies only when it shorts at least 100 rows in every fold.
@@ -61,7 +61,7 @@ scikit-learn `GridSearchCV` fits every parameter combination on every fold, with
 | `l2_regularization` | `0`, `1` |
 | `class_weight` | `null`, `balanced` |
 
-The grid has 32 combinations. With 4 folds, that is 128 fits. Each fit uses early stopping with a cap of `max_iter=500`.
+The grid has 64 combinations. With 4 folds, that is 256 fits. Each fit runs its full `max_iter`, either 200 or 400 rounds.
 
 `GridSearchCV` selects the combination with the highest mean validation average precision (AP). AP measures how well the probabilities rank the short winners above the other rows. A constant predictor has an AP equal to the base rate: the share of short winners in the rows.
 
@@ -173,7 +173,7 @@ To roll back, promote an earlier version the same way. Inference loads the model
 
 ## Run time
 
-The task definition in `infra/envs/demo/main.tf` gives training 4 vCPU and 16 GB of memory. Early stopping makes each fit's time depend on the parameters; a smaller `param_grid` shortens the run.
+The task definition in `infra/envs/demo/main.tf` gives training 4 vCPU and 16 GB of memory. Each fit's time scales with its `max_iter`; a smaller `param_grid` shortens the run.
 
 | Run | Rows | Where | Run time |
 | --- | --- | --- | --- |
@@ -181,9 +181,11 @@ The task definition in `infra/envs/demo/main.tf` gives training 4 vCPU and 16 GB
 
 The run saved model `20261122T224917Z` at git `303401c`. `scripts/promote_model.sh` promoted it by hand in place of `20261122T205816Z`, the 5-year regressor that the classifier replaced.
 
-The earlier 5-year regressor run used the same override. Container Insights showed it used all 16 vCPU at 100% and peaked at about 20 GB of memory, because each `n_jobs` worker holds a copy of the data. The configured 4 vCPU and 16 GB are therefore enough for the weekly runs. The override only shortens the run.
+The earlier 5-year regressor run used the same override. Container Insights showed it used all 16 vCPU at 100% and peaked at about 20 GB of memory, because each `n_jobs` worker holds a copy of the data. The configured 4 vCPU and 16 GB are therefore enough for the weekly runs. The override only shortens the run. That measurement is from the 32-combination grid with early stopping; the current grid searches 64 combinations and every fit runs its full `max_iter`, so expect the weekly 4 vCPU run to take several times as long until it is measured again.
 
 ## 5-year results
+
+This run predates the current grid: it searched 32 combinations with `early_stopping=true`, `validation_fraction=0.1` and `max_iter=500`. Every number in this section comes from that run, so it does not describe the 64-combination grid above until the next retrain.
 
 target rebuilt `RT4` with the label guards ([configuration.md](configuration.md), `max_label_return`): 215,273 labelled rows. The development set has 169,941 rows after purging. The holdout has 43,055 rows and starts at 2025-10-24 18:24 UTC. The best parameters are `class_weight=balanced`, `l2_regularization=0.0`, `learning_rate=0.03`, `max_leaf_nodes=15` and `min_samples_leaf=50`.
 
@@ -242,4 +244,3 @@ The classifier replaced a `HistGradientBoostingRegressor` of `pct_change`. Neith
 
 - **One holdout window.** The holdout score comes from one period, the latest 20% of rows: about one year. A different period can give a different result.
 - **Feature skew in live scoring.** The live cluster features read `BI4` only, which has a shorter history than `BT4`. The fix is to read `BT4` and `BI4` together.
-- **Random early-stopping rows.** Early stopping holds out a random 10% of each fit's training rows, not the latest 10%. Those rows are close in time to the rows the fit trains on, so early stopping can stop later than a time-ordered split would.

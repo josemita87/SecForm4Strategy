@@ -113,7 +113,7 @@ The role has the `lakehouse-read`, `models-read` and `read-alpaca-keys` capabili
 
 A finished `live-score` run therefore reaches `data/live.json` within seconds. `health.json` and `portfolio.json` are at most about 30 minutes old, which keeps the CloudWatch `GetMetricData` and S3 request costs to cents a month. `model.json` changes only when the model version changes, and `explore.json` every 15 minutes. CloudFront adds up to 5 seconds of cache to each file.
 
-Both triggers invoke the function asynchronously. Lambda drops an event older than 60 seconds and retries no failed invocation, so a slow publish does not queue more publishes behind it. The next minute's publish replaces a missed one. The function has no reserved concurrency: the account's concurrency limit is 10, and Lambda keeps at least 10 unreserved.
+Both triggers invoke the function asynchronously. Lambda drops an event older than 60 seconds and retries no failed invocation, so a slow publish does not queue more publishes behind it. The next publish 30 minutes later replaces a missed one. The function has no reserved concurrency: the account's concurrency limit is 10, and Lambda keeps at least 10 unreserved.
 
 ### Data files
 
@@ -127,7 +127,7 @@ Both triggers invoke the function asynchronously. Lambda drops an event older th
 
 Each file has a top-level `generated_at` timestamp. The records in `site-publisher/src/schemas.py` define the fields.
 
-`live.json` gives each scored filing its `probability` and whether it was `shorted`. Each run carries the `probability_cutoff` that inference shorted at, and the file's top-level `probability_cutoff` is the newest run's. Runs that scored nothing have no cutoff. Such a run's `skip` says why: `no_sale` when target found no sale in the filing, and `stale` when inference found no row accepted in the last 60 minutes. A `no_sale` run lists the tickers of the messages that started it.
+`live.json` gives each scored filing its `probability`, whether it was `shorted`, and its `order_outcome` (`submitted`, `untradable`, `rejected`, `failed`, or absent in older runs). Each run carries the `probability_cutoff` that inference shorted at, and the file's top-level `probability_cutoff` is the newest run's. Runs that scored nothing have no cutoff. Such a run's `skip` says why: `no_sale` when target found no sale in the filing, and `stale` when inference found no row accepted in the last 60 minutes. A `no_sale` run lists the tickers of the messages that started it.
 
 `model.json` holds these model fields:
 

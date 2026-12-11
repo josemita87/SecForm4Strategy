@@ -20,8 +20,7 @@ X = pd.DataFrame(
 Y = (X['size'] + RNG.normal(scale=0.5, size=ROWS)).to_numpy() > 0.5
 PARAMS = {
     'max_iter': 50,
-    'early_stopping': True,
-    'validation_fraction': 0.1,
+    'early_stopping': False,
     'class_weight': 'balanced',
     'learning_rate': 0.1,
     'max_leaf_nodes': 15,

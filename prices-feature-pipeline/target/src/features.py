@@ -279,7 +279,7 @@ def compute_target(rows: pd.DataFrame, prices: pd.DataFrame, period: int, max_re
     )
     es[Col.LABEL_KNOWN_AT] = instant(es[Col.EXIT_DATE] + MARKET_CLOSE)
 
-    es = es.drop(
+    return es.drop(
         columns=[
             Col.PRINTS_AT,
             Col.ENTRY_DAY,
@@ -289,7 +289,6 @@ def compute_target(rows: pd.DataFrame, prices: pd.DataFrame, period: int, max_re
             Col.EXIT_PRICE,
         ]
     )
-    return es
 
 
 def known_label_mean(labels: pd.DataFrame, rows: pd.DataFrame) -> pd.Series:

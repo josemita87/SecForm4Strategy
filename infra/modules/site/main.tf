@@ -330,7 +330,7 @@ resource "aws_scheduler_schedule" "publish" {
     role_arn = aws_iam_role.scheduler.arn
     input    = jsonencode({ mode = "all" })
 
-    # The next publish a minute later covers a missed one
+    # The next publish 30 minutes later covers a missed one
     retry_policy {
       maximum_retry_attempts = 0
     }
