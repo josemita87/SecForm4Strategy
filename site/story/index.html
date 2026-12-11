@@ -2302,13 +2302,13 @@ const P_EDGES = ({
 section(S_COVER);
 section({
   id: "problem", title: "The signal and the horizon", short: "Signal",
-  h1: "An insider sells. EDGAR publishes. The clock starts at <code>accepted_at</code>.",
+  h1: "An insider sells. EDGAR publishes. The clock starts.",
   parts: [{ ...P_PROBLEM }, { ...P_REQ }, { ...P_EDGES }],
   map: [[0, 1], [0, 2], [2, 0], [0, 3], [1, 0], [1, 1], [1, 2]],
   steps: [
     { cap: "A director, officer or 10% owner files a <strong>Form 4</strong> within 2 business days of the trade. EDGAR publishes it at <code>accepted_at</code>.",
       notes: ["<code>accepted_at</code> is SEC's acceptance timestamp, carried on every row as a UTC column. It is the only timestamp that times a label or a feature.", "The insider's own trade date is kept as a feature. It is never used to time anything, because it is in the past by up to 2 business days when the filing becomes public."] },
-    { cap: "The label: the return from the <strong>first tradable price after <code>accepted_at</code></strong> to the first close at least <strong>30 calendar days</strong> later. A <strong>short winner</strong> returns below −5%.",
+    { cap: "The label: the return from the <strong>first price after <code>accepted_at</code></strong> to the close <strong>30 days</strong> later; a <strong>short winner</strong> falls below −5%.",
       notes: ["Entry is the next 09:30 open or 16:00 close after acceptance (US/Eastern). Exit is the first close on or after the entry day plus <code>DELTA_PERIOD</code> = 30 calendar days.", "Both legs use split- and dividend-adjusted prices. <code>label_known_at</code> is the exit close; nothing can use the label before that instant.", "Guards: the label is left missing when an adjusted price is not positive, or when the return exceeds <code>max_label_return</code> = +300%. 61 rows were removed by the guards.", "The price line is illustrative."] },
     { cap: "Two sources of return: <strong>selection</strong>, a model that ranks which insider sales precede a fall, and <strong>speed</strong>, acting within minutes of <code>accepted_at</code>.",
       notes: ["Selection: most insider sales are routine (tax withholding, diversification, 10b5-1 plans). The classifier is fitted on five years of dispositions and shorts only the top of its ranking, score ≥ 0.70.", "The outputs are ranking scores, not calibrated probabilities: with <code>class_weight=balanced</code>, 41,650 of 43,055 holdout rows score at or above 0.30. The cutoff is a rank threshold.", "Speed matters only for the 15.1% of filings accepted in market hours; for the rest, every trader waits for the next open."] },
