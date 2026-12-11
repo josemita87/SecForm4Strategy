@@ -180,7 +180,7 @@
     <div class="card">
       <div class="card-head"><h2>Holdout metrics</h2></div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th scope="col">Predictor</th><th scope="col" class="num">AP</th><th scope="col" class="num">ROC-AUC</th><th scope="col" class="num">Median short return</th><th scope="col" class="num">Shorts</th></tr></thead>
+        <thead><tr><th scope="col">Predictor</th><th scope="col" class="num">AP</th><th scope="col" class="num">ROC-AUC</th><th scope="col" class="num">Precision</th><th scope="col" class="num">Shorts</th><th scope="col" class="num">Median short return</th><th scope="col" class="num">Mean short return</th></tr></thead>
         <tbody id="md-metrics"></tbody>
       </table></div>
       <p class="note">AP is the average precision of the ranking of short winners; the base rate baseline predicts one constant probability and scores the holdout's share of short winners. Ticker history predicts the ticker's past share of short winners. Shorts are the rows at or above the score cutoff. A short return is the negated actual return, so a positive value is a profit, before borrow fees and costs.</p>
@@ -211,6 +211,22 @@
   <div class="page-head">
     <div><p class="eyebrow">Insider activity &middot; last 7 days</p><h1 id="ex-title">Explore</h1></div>
     <div class="updated">Updated <span id="ex-updated" data-ago="">&mdash;</span> <span id="ex-delayed" class="delayed" hidden>Data delayed</span></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi hero-kpi"><div class="kpi-k">Largest single sale</div><div class="kpi-v" id="ex-k-top">&mdash;</div><div class="kpi-s" id="ex-k-top-s">&mdash;</div></div>
+    <div class="kpi"><div class="kpi-k">Tickers listed</div><div class="kpi-v" id="ex-k-tickers">&mdash;</div><div class="kpi-s">in the sales below</div></div>
+    <div class="kpi"><div class="kpi-k">Insiders listed</div><div class="kpi-v" id="ex-k-insiders">&mdash;</div><div class="kpi-s">distinct names</div></div>
+    <div class="kpi"><div class="kpi-k">Clustered tickers</div><div class="kpi-v" id="ex-k-clusters">&mdash;</div><div class="kpi-s" id="ex-k-clusters-s">several insiders selling</div></div>
+  </div>
+  <div class="cols2">
+    <div class="card chart-card" id="ex-sales-card">
+      <div class="card-head"><h2>Largest sales by value</h2><span class="muted">shares at the sale price reported on the filing</span></div>
+      <div id="ex-sales-chart" class="chart" role="img" aria-label="Disclosed value of the largest insider sales of the last 7 days, by ticker"></div>
+    </div>
+    <div class="card chart-card" id="ex-cluster-card">
+      <div class="card-head"><h2>Clusters by insider count</h2><span class="muted">distinct insiders selling one ticker in the window</span></div>
+      <div id="ex-cluster-chart" class="chart" role="img" aria-label="Number of distinct insiders selling each clustered ticker in the last 7 days"></div>
+    </div>
   </div>
   <div class="card">
     <div class="card-head"><h2>Largest sales</h2></div>

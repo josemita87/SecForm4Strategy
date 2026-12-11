@@ -47,9 +47,11 @@ export function createModel(root) {
       <th scope="row">${esc(MODEL_LABELS[k] ?? k)}</th>
       <td class="num">${esc(ratio(v.average_precision))}</td>
       <td class="num">${esc(ratio(v.roc_auc))}</td>
-      <td class="num ${tone(v.median_return)}">${esc(pct(v.median_return, 1))}</td>
-      <td class="num">${esc(num(v.n_shorts))}</td></tr>`).join('')
-      || '<tr><td colspan="5" class="empty">No metrics recorded.</td></tr>';
+      <td class="num">${esc(ratio(v.precision))}</td>
+      <td class="num">${esc(num(v.n_shorts))}</td>
+      <td class="num ${tone(v.median_return)}">${esc(v.n_shorts ? pct(v.median_return, 1) : DASH)}</td>
+      <td class="num ${tone(v.short_return)}">${esc(v.n_shorts ? pct(v.short_return, 1) : DASH)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="empty">No metrics recorded.</td></tr>';
   }
 
   function renderCharts() {

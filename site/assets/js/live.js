@@ -1,7 +1,7 @@
 // Live page: run feed with per-filing stage animation, replay mode, status strip and health panel.
 import {
   DASH, ORDER_TONE, Poller, STALE_S, anchorClock, badge, dur, esc, etShort, etTime, frag, isNum, load, marketState, median,
-  now, num, pct, prefersReducedMotion, t, toast, versionStamp, money,
+  now, num, prefersReducedMotion, t, toast, versionStamp, money,
 } from './util.js';
 
 const REPLAY_EVERY_MS = 3000;
@@ -28,17 +28,18 @@ const latencyS = (run, f) => {
   return (scored - Math.max(t(f.accepted_at), pollerStart(scored))) / 1000;
 };
 
-const prob = (x, digits = 1) => pct(x, digits, false);
+// Scores are a ranking on a 0-1 scale, not calibrated probabilities, so they read like the cutoff in the docs
+const prob = (x) => (isNum(x) ? x.toFixed(2) : DASH);
 
-// The model's short-winner score on a 0-100 scale; the shaded zone at and above the cutoff is shorted
+// The model's short-winner score on its 0-1 scale; the shaded zone at and above the cutoff is shorted
 function gauge(p, cutoff) {
   const pos = (x) => Math.max(0, Math.min(1, x)) * 100;
   const cut = isNum(cutoff) ? pos(cutoff) : null;
-  return `<div class="gauge" role="img" aria-label="Score ${esc(prob(p))}${isNum(cutoff) ? `, cutoff ${esc(prob(cutoff, 0))}` : ''}">
-    ${cut !== null ? `<span class="gauge-zone upper" style="left:${cut}%"></span><span class="gauge-thr" style="left:${cut}%"><i>${esc(prob(cutoff, 0))}</i></span>` : ''}
+  return `<div class="gauge" role="img" aria-label="Score ${esc(prob(p))}${isNum(cutoff) ? `, cutoff ${esc(prob(cutoff))}` : ''}">
+    ${cut !== null ? `<span class="gauge-zone upper" style="left:${cut}%"></span><span class="gauge-thr" style="left:${cut}%"><i>${esc(prob(cutoff))}</i></span>` : ''}
     <span class="gauge-zero"></span>
     ${isNum(p) ? `<span class="gauge-dot" style="left:${pos(p)}%"></span>` : ''}
-  </div><div class="gauge-scale"><span>0%</span><span>50%</span><span>100%</span></div>`;
+  </div><div class="gauge-scale"><span>0</span><span>0.50</span><span>1.00</span></div>`;
 }
 
 function orderChip(f) {
@@ -62,8 +63,8 @@ function filingCard(run, f, cutoff) {
   const times = filingTimes(run, f);
   const lat = latencyS(run, f);
   const verdict = verdictText(f, cutoff);
-  const reason = f.shorted ? `score ${prob(f.probability)} reaches the ${prob(cutoff, 0)} cutoff`
-    : verdict === 'Skipped' ? `score ${prob(f.probability)} is below the ${prob(cutoff, 0)} cutoff` : isNum(f.probability) ? 'no short order was placed' : 'no score recorded';
+  const reason = f.shorted ? `score ${prob(f.probability)} reaches the ${prob(cutoff)} cutoff`
+    : verdict === 'Skipped' ? `score ${prob(f.probability)} is below the ${prob(cutoff)} cutoff` : isNum(f.probability) ? 'no short order was placed' : 'no score recorded';
   const stages = [
     ['accepted', 'SEC accepted'], ['stored', 'Parsed & stored'], ['priced', 'Priced'], ['labelled', 'Features built'], ['scored', 'Scored'], ['decided', verdict],
   ];
@@ -82,7 +83,7 @@ function filingCard(run, f, cutoff) {
     </div>
     <div class="filing-body">
       <div class="pred">
-        <div class="label">Score: chance of a 30-day return below &minus;5%</div>
+        <div class="label">Score: rank for a 30-day return below &minus;5%</div>
         <div class="pred-value">${esc(prob(f.probability))}</div>
         ${gauge(f.probability, cutoff)}
         <div class="reason">${esc(reason)}</div>
@@ -253,7 +254,7 @@ export function createLive(root) {
     const poller = $('#st-poller');
     poller.dataset.state = enabled === true ? 'on' : enabled === false ? 'off' : 'unknown';
     $('#st-poller-text').textContent = enabled === true ? 'Polling SEC on weekdays, 07:55–16:00 ET' : enabled === false ? 'Poller switched off' : 'Poller state unknown';
-    $('#st-threshold').textContent = isNum(live?.probability_cutoff) ? `score \u2265 ${prob(live.probability_cutoff, 0)}` : DASH;
+    $('#st-threshold').textContent = isNum(live?.probability_cutoff) ? `score \u2265 ${prob(live.probability_cutoff)}` : DASH;
     const model = health?.model;
     $('#st-model').textContent = model?.version ?? DASH;
     $('#st-model').title = model ? `Trained ${versionStamp(model.version)}, git ${model.git_sha ?? DASH}` : '';
