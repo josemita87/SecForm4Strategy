@@ -165,7 +165,7 @@ module "tasks" {
       memory        = 16384
       environment   = merge(local.lakehouse, local.transaction_filter, { RUN_MODE = "training", DELTA_PERIOD = "30" })
     }
-    # Grid search fits 128 models in parallel (n_jobs=-1) on ~400k rows from the 5-year backfill
+    # Grid search fits 256 models (n_jobs=-1, about 4 at a time here) on the backfill's ~170k development rows
     training = {
       task_role_arn = local.roles.training
       cpu           = 4096

@@ -12,14 +12,13 @@ identification_features: [ticker, next_print, date, company_cik, reported_price,
 # A short winner falls by more than 5% over the 30-day horizon: the classifier's positive class
 short_return: -0.05
 
-# Fixed classifier parameters; max_iter caps the boosting rounds early stopping ends
+# Fixed classifier parameters; the boosting rounds are a grid parameter, so no fit stops on its own
 model_params:
-  max_iter: 500
-  early_stopping: true
-  validation_fraction: 0.1
+  early_stopping: false
 
 # Parameters the grid search tries on top of model_params
 param_grid:
+  max_iter: [200, 400]
   learning_rate: [0.03, 0.1]
   max_leaf_nodes: [15, 31]
   min_samples_leaf: [50, 200]
