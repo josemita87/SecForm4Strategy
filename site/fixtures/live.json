@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-11-23T15:02:11Z",
-  "probability_cutoff": 0.55,
+  "probability_cutoff": 0.7,
   "poller_enabled": true,
   "runs": [
     {
@@ -61,13 +61,13 @@
       ],
       "error": null,
       "skip": null,
-      "probability_cutoff": 0.55,
+      "probability_cutoff": 0.7,
       "filings": [
         {
           "key": "DBX@2026-11-23T14:57Z",
           "ticker": "DBX",
           "accepted_at": "2026-11-23T14:57:31Z",
-          "probability": 0.614,
+          "probability": 0.764,
           "shorted": true,
           "order": {
             "id": "6f1c2a9e-0d1b-4c55-9a51-1b7f3e2a8c10",
@@ -169,13 +169,13 @@
       ],
       "error": null,
       "skip": null,
-      "probability_cutoff": 0.55,
+      "probability_cutoff": 0.7,
       "filings": [
         {
           "key": "CRWD@2026-11-23T13:50Z",
           "ticker": "CRWD",
           "accepted_at": "2026-11-23T13:50:49Z",
-          "probability": 0.59,
+          "probability": 0.74,
           "shorted": true,
           "order": {
             "id": "2b9e4f10-7a3c-4f0e-8d2a-55c1e0b7a941",
@@ -216,7 +216,7 @@
       ],
       "error": null,
       "skip": null,
-      "probability_cutoff": 0.55,
+      "probability_cutoff": 0.7,
       "filings": [
         {
           "key": "ABNB@2026-11-23T13:29Z",
@@ -299,13 +299,13 @@
       ],
       "error": null,
       "skip": null,
-      "probability_cutoff": 0.55,
+      "probability_cutoff": 0.7,
       "filings": [
         {
           "key": "DDOG@2026-11-23T11:14Z",
           "ticker": "DDOG",
           "accepted_at": "2026-11-23T11:14:20Z",
-          "probability": 0.558,
+          "probability": 0.708,
           "shorted": true,
           "order": {
             "id": "9c0d1e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",

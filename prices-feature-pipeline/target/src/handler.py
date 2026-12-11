@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 from config import config
+from features import publish_inference_rows
 from helpers import daily_closes, load_reference
-from main import publish_inference_rows
 from paths import SPEC_PATH
 from pyiceberg.catalog import load_catalog
 from schemas import TRANSACTION_COLUMNS, Col, FeatureGroup, LiveScoreEvent

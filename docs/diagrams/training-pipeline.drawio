@@ -1,0 +1,109 @@
+<mxfile host="drawio" compressed="false">
+  <diagram name="Training pipeline" id="training-pipeline">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1180" pageHeight="1010" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="t0" value="Training: from labelled RT4 rows to a promoted model" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#232F3E;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="8" width="1500" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1" value="RT4 feature group&#xa;labelled transactions&#xa;(one row per ticker&#xa;and next market print)" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="20" y="70" width="200" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="Split in time (training/src/validation.py)" style="rounded=0;arcSize=6;html=0;fillColor=#F2F2F2;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="250" y="50" width="900" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3" value="Sort by accepted_at&#xa;holdout = latest&#xa;HOLDOUT_RATIO (20%)" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="95" width="250" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="t4" value="Purge: drop development rows&#xa;whose label_known_at falls&#xa;on or after holdout_start" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="95" width="290" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5" value="Cut the development set&#xa;into N_FOLDS + 1&#xa;time blocks" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="870" y="95" width="260" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="t6" value="Development set - chooses every parameter" style="rounded=0;arcSize=6;html=0;fillColor=#FDF1E6;strokeColor=#ED7100;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="250" y="230" width="900" height="290" as="geometry"/>
+        </mxCell>
+        <mxCell id="t7" value="GridSearchCV&#xa;32 combinations x 4 folds&#xa;= 128 fits, n_jobs=-1&#xa;best mean validation AP" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="275" width="250" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="t8" value="Probability cutoff&#xa;refit per fold, pool the shorts&#xa;of each cutoff in cutoff_grid&#xa;qualify: &gt;= min_fold_shorts per fold&#xa;pick the highest median return" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="275" width="290" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="t9" value="Refit the best&#xa;combination on the&#xa;whole development set" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="870" y="275" width="260" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="t10" value="Walk-forward: fold k validates on block k and trains on every development row whose label is known before block k starts.&#xa;No qualifying cutoff: training saves fallback_cutoff. The cutoff travels with the model, and inference refuses a model without one." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=11;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="400" width="860" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="t11" value="Holdout - scored once, decides nothing" style="rounded=0;arcSize=6;html=0;fillColor=#F4EDFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="250" y="550" width="900" height="160" as="geometry"/>
+        </mxCell>
+        <mxCell id="t12" value="Score at probability_cutoff:&#xa;model, base_rate,&#xa;ticker_history" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="595" width="250" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="t13" value="Cutoff sweep&#xa;holdout shorts at each&#xa;cutoff of cutoff_grid" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="550" y="595" width="290" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="t14" value="Parameters, cutoff and&#xa;features are all fixed&#xa;before this step runs" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="595" width="260" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="t15" value="Save and promote (training/src/promotion.py)" style="rounded=0;arcSize=6;html=0;fillColor=#F0F6E8;strokeColor=#7AA116;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="250" y="740" width="900" height="250" as="geometry"/>
+        </mxCell>
+        <mxCell id="t16" value="Save a new version&#xa;model.joblib +&#xa;model.meta.json" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7AA116;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="790" width="230" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="t17" value="Promotion gate&#xa;PROMOTE=gated&#xa;min_train_rows, train_rows_vs_current,&#xa;feature_group_version, features,&#xa;test_rows, holdout AP, n_shorts" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7AA116;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="530" y="780" width="310" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="t18" value="latest.json names&#xa;the version&#xa;(promoted)" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7AA116;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="870" y="775" width="260" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="t19" value="Saved, not promoted&#xa;PROMOTE=never, or any check FAIL" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="870" y="855" width="260" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="t20" value="Inference loads only the promoted version, at every invocation. A rollback promotes an earlier version with scripts/promote_model.sh." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=11;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="915" width="860" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t1" target="t3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t3" target="t4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t4" target="t5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t5" target="t7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t7" target="t8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t8" target="t9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t9" target="t12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t12" target="t13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="t13" target="t16">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t16" target="t17">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" value="every check passes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t17" target="t18">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" value="otherwise" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="t17" target="t19">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

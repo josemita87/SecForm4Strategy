@@ -1,0 +1,94 @@
+<mxfile host="drawio" compressed="false">
+  <diagram name="Error handling" id="error-handling">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1520" pageHeight="600" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="h0" value="Error handling: retry in the adapter, one rule in the service, redelivery on the platform" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#232F3E;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="8" width="1500" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="h1" value="1. Adapter - the only layer that knows its SDK" style="rounded=0;arcSize=6;html=0;fillColor=#E7F1F8;strokeColor=#147EBA;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="50" width="440" height="530" as="geometry"/>
+        </mxCell>
+        <mxCell id="h2" value="Call the SDK" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#147EBA;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="400" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="h3" value="Retry transient failures&#xa;exponential backoff + jitter,&#xa;a bounded number of attempts" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#147EBA;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="170" width="400" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="h4" value="RetryableError&#xa;timeouts, connection errors, 429, 5xx,&#xa;SEC rate-limit 403, Iceberg commit conflicts" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#147EBA;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="285" width="340" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="h5" value="PermanentError - the failure is not transient&#xa;404, a request the API rejects as invalid" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#147EBA;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="390" width="340" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="h6" value="Raised &quot;from&quot; the SDK exception, so services never import SDK error types. botocore and alpaca-py already retry, so those calls are not wrapped again. SEC 403 is raised at once: a request during the lockout extends it. Retryable only where repeating is safe (a GET, an upsert by key, an order with a client_order_id)." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=10;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="480" width="400" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="h7" value="2. Service - one rule per unit of work" style="rounded=0;arcSize=6;html=0;fillColor=#FDF1E6;strokeColor=#ED7100;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="490" y="50" width="480" height="530" as="geometry"/>
+        </mxCell>
+        <mxCell id="h8" value="Unit of work and its done marker&#xa;message -&gt; the ack&#xa;batch task -&gt; exit code 0&#xa;item in a task -&gt; its output is stored" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="510" y="95" width="440" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="h9" value="RetryableError&#xa;leave the done marker unset;&#xa;the platform repeats the unit" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="510" y="210" width="440" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="h10" value="PermanentError&#xa;log it with its identifier,&#xa;then set the done marker" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="510" y="300" width="440" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="h11" value="Any other exception&#xa;a defect: not caught, the process crashes" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#E7157B;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="510" y="390" width="440" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="h12" value="Services never write &quot;except Exception&quot;. A task keeps going after an item fails and exits non-zero once every item has run." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=10;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="510" y="480" width="440" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="h13" value="3. Platform - repeats the unit" style="rounded=0;arcSize=6;html=0;fillColor=#F4EDFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="50" width="500" height="530" as="geometry"/>
+        </mxCell>
+        <mxCell id="h14" value="SQS&#xa;redelivers an unacked message&#xa;after its visibility timeout" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="95" width="460" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="h15" value="Step Functions&#xa;Retry reruns a failed task" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="185" width="460" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="h16" value="Dead-letter queue&#xa;a message that keeps failing;&#xa;a CloudWatch alarm reports it" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="265" width="460" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="h17" value="Kafka (local)&#xa;no visibility timeout and no DLQ:&#xa;the scraper waits RETRY_PAUSE seconds,&#xa;and a message that always fails holds its partition" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="365" width="460" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="h18" value="A rerun task must skip the work already stored: upserts by key and per-ticker start dates make every task incremental." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=10;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="480" width="460" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="i1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="h2" target="h3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i2" value="retries run out" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="h3" target="h4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.97;exitY=1;entryX=1;entryY=0.5;" edge="1" parent="1" source="h3" target="h5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="h4" target="h9">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="h5" target="h10">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="h9" target="h14">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.8;entryX=0;entryY=0.5;" edge="1" parent="1" source="h9" target="h15">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i8" value="keeps failing" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="h14" target="h16">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="i9" value="a crash leaves its messages unacked" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="h11" target="h16">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

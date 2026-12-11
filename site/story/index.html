@@ -620,7 +620,7 @@ function wipe(i, def) {
   $(".wt2", w).textContent = def.title;
   w.classList.remove("go"); void w.offsetWidth; w.classList.add("go");
 }
-const TAPE = [["up", "▲ scraper 6–7.8 filings/s"], ["eq", "■ kafka-to-store ≈ 400 rows/s"], ["dn", "▼ short at P ≥ 0.70"], ["eq", "■ qty 1 · paper"], ["eq", "■ SEC 10 req/s per client"], ["dn", "▼ NAT ≈ $1.08/day, batch only"], ["eq", "■ budget $10/month"], ["eq", "■ retrain Sat 06:00 UTC"], ["eq", "■ poll rate(1 minute)"], ["eq", "■ seen keys 7-day TTL"], ["up", "✓ 5-year model promoted"], ["up", "✓ live path: 7 live-score runs"], ["dn", "▼ cold start 10–45 s"], ["eq", "■ dormant ≈ $0/day"]];
+const TAPE = [["up", "▲ scraper 6–7.8 filings/s"], ["eq", "■ kafka-to-store ≈ 400 rows/s"], ["dn", "▼ short at score ≥ 0.70"], ["eq", "■ qty 1 · paper"], ["eq", "■ SEC 10 req/s per client"], ["dn", "▼ NAT ≈ $1.08/day, batch only"], ["eq", "■ budget $10/month"], ["eq", "■ retrain Sat 06:00 UTC"], ["eq", "■ poll rate(1 minute)"], ["eq", "■ seen keys 7-day TTL"], ["up", "✓ 5-year model promoted"], ["up", "✓ live path: 7 live-score runs"], ["dn", "▼ cold start 10–45 s"], ["eq", "■ dormant ≈ $0/day"]];
 /* ---------- section registry ---------- */
 const SECTIONS = [];
 function section(def) { SECTIONS.push(def); }
@@ -629,19 +629,19 @@ function section(def) { SECTIONS.push(def); }
 const NOTE = (k, i) => `<svg width="52" height="52" viewBox="0 0 52 52"><rect width="52" height="52" rx="13" fill="var(--k-${k})"/><g class="ig" transform="translate(14 14)">${ICON[i]}</g></svg>`;
 const S_COVER = ({
   id: "cover", title: "Introduction", short: "Intro", bare: true, ambient: false,
-  steps: [{ cap: "", notes: ["An insider's sale becomes public the moment the SEC accepts the Form 4.", "The three cards are the whole system: a filing, a score, a paper order. XYZ is a placeholder."] }],
+  steps: [{ cap: "", notes: ["The signal is an SEC Form 4 insider sale, actionable from the moment EDGAR accepts the filing.", "The three cards are the whole decision: a disclosure, a score, a paper short. XYZ is a placeholder."] }],
   html: () => `
     <div class="cv-glow"></div>
     <div class="cv-l">
-      <div class="cv-eyebrow">Insider trading, read in real time</div>
+      <div class="cv-eyebrow">A short signal from SEC Form 4 insider sales</div>
       <h1 class="cv-h"><span class="grad">SecForm4</span><br>Strategy.</h1>
-      <p class="cv-sub">Insider sales, read the moment the SEC publishes them, turned into paper shorts.</p>
-      <div class="cv-meta"><span>Batch and live on AWS · $10/month budget</span><span>24 November 2026</span></div>
+      <p class="cv-sub">Rank each insider sale the moment EDGAR publishes it. Short the top of the ranking at the next tradable price. Cover 30 calendar days later.</p>
+      <div class="cv-meta"><span>5 years of filings · purged walk-forward validation · paper trading on AWS</span><span>24 November 2026</span></div>
       <div class="cv-go">Press → to begin</div>
     </div>
     <div class="cv-r">
       <div class="note">${NOTE("ext", "doc")}<div><div class="hd"><span>SEC EDGAR</span><span>16:42:07 ET</span></div><div class="tt">Form 4 accepted</div><div class="bd">An officer of Example Corp sold 12,500 shares of XYZ.</div></div></div>
-      <div class="note">${NOTE("ml", "model")}<div><div class="hd"><span>SecForm4Strategy</span><span>now</span></div><div class="tt">Score for a drop of more than 5%: 0.74</div><div class="bd">At or above the 0.70 cutoff. Insider sale (D).</div></div></div>
+      <div class="note">${NOTE("ml", "model")}<div><div class="hd"><span>SecForm4Strategy</span><span>now</span></div><div class="tt">Score 0.74 · 30-day return below −5%</div><div class="bd">At or above the 0.70 cutoff. Insider sale (disposition).</div></div></div>
       <div class="note">${NOTE("int", "short")}<div><div class="hd"><span>Alpaca · Paper</span><span>now</span></div><div class="tt">Short placed: sell 1 XYZ</div><div class="bd">client_order_id XYZ@next print</div></div></div>
       <div class="cv-fine">Illustrative example. XYZ is a placeholder.</div>
     </div>`,
@@ -1045,7 +1045,7 @@ const LIVE = [
   ["l-e10", "l-inf", "<b>inference</b>: started"],
   [null, "l-mod", "<b>inference</b>: latest.json"],
   [null, "l-ssm", "<b>inference</b>: SSM keys"],
-  ["l-e11", "l-alp", "<b>inference</b>: P 0.74 ≥ 0.70"],
+  ["l-e11", "l-alp", "<b>inference</b>: score 0.74 ≥ 0.70"],
 ];
 const P_LIVE = ({
   id: "live", thumbStep: 3, title: "Live path", short: "Live path",
@@ -1104,7 +1104,7 @@ const P_LIVE = ({
     ${edge({ s: 3, id: "l-e9", d: "M340 601 H380" })}
     ${node({ s: 3, id: "l-tg", x: 380, y: 565, w: 250, k: "compute", i: "lambda", t: "target λ", sub: "rows → BIR4" })}
     ${edge({ s: 3, id: "l-e10", d: "M630 601 H670" })}
-    ${node({ s: 3, id: "l-inf", x: 670, y: 565, w: 300, k: "compute", i: "lambda", t: "inference λ", sub: "short if P ≥ 0.70" })}
+    ${node({ s: 3, id: "l-inf", x: 670, y: 565, w: 300, k: "compute", i: "lambda", t: "inference λ", sub: "short if score ≥ 0.70" })}
     ${edge({ s: 3, id: "l-e11", d: "M970 601 H1050" })}
     ${node({ s: 3, id: "l-alp", x: 1050, y: 565, w: 250, k: "ext", i: "short", t: "Alpaca paper", sub: "id = row key" })}
     ${node({ s: 2, id: "l-lake", x: 40, y: 762, w: 330, k: "data", i: "table", t: "Iceberg tables", sub: "BI4 · P · BIR4 · RT4" })}
@@ -1585,7 +1585,7 @@ const P_RESULTS = ({
       <div style="font-size:19px;color:var(--muted);margin-top:6px">Exit: the first close at least 30 calendar days after the entry day. <code>pct_change</code> = (exit − entry) / entry. A short winner has <code>pct_change</code> below −0.05.</div>
     </div>
     <div class="w card rv" data-s="3" data-u="3" style="left:60px;top:225px;width:1480px;padding:24px 30px;font-size:110%">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">Holdout: latest 20% of rows, 43,055 rows from 2025-10-24 · shorts at P ≥ 0.70</div><span style="font-size:16px;color:var(--muted)">base rate 0.338 = share of short winners = AP of a constant</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">Holdout: latest 20% of rows, 43,055 rows from 2025-10-24, scored once · shorts at score ≥ 0.70</div><span style="font-size:16px;color:var(--muted)">base rate 0.338 = share of short winners = AP of a constant</span></div>
       <table style="width:100%;border-collapse:collapse;font-size:21px;margin-top:6px">
         <thead><tr style="text-align:left;color:var(--muted);font-size:15px"><th style="padding:6px">Predictor</th><th>AP</th><th>Precision</th><th>Shorts</th><th>Mean</th><th>Median</th><th>5% trimmed</th></tr></thead>
         <tbody>
@@ -1611,6 +1611,17 @@ const P_RESULTS = ({
         </div>
       </div>
       <p style="font-size:16px;color:var(--muted);margin:6px 0 0">Captured return = −pct_change; positive means the shorted stock fell. Before borrow fees, slippage and commissions; 314 overlapping trades in one holdout year. Short SPY over the same windows: −1.33% per trade. 0.80: 1 short, not shown. Model 20261122T224917Z. It replaced the 5-year regressor, which never beat predicting zero on MAE.</p>
+    </div>
+    <div class="w rv" data-s="4" data-u="4" style="left:60px;top:225px;width:1480px">
+      <div class="lab">What would stop this trading today</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px">
+        ${[["Borrow is not modelled", "The returns exclude borrow fees, slippage and commissions. The backtest assumes the shares could be borrowed at no cost on the entry day."],
+           ["The top of the ranking is hard to borrow", "Alpaca shorts only easy-to-borrow names and refuses the rest; inference records such a row as <span class=\"mono\">untradable</span> and places nothing. The system sets no price floor, so penny stocks stay in the sample."],
+           ["One holdout window, overlapping trades", "314 shorts in about one holdout year, roughly 1.2 per trading day, with overlapping 30-day windows. The effective sample is smaller than 314."],
+           ["Much of the signal is per-ticker persistence", "A ticker's own past share of short winners reaches AP 0.404 against the model's 0.418. The model's advantage sits at the top of the ranking: precision 0.60 against 0.52."],
+           ["Unpriced filings leave the sample", "A row stays unlabelled when its ticker has no bars, or when the exit falls after the ticker's last bar. Delisted and renamed names drop out, which biases the measured return upwards."],
+           ["The holdout is spent", "It was scored once, but it informed the move from a regressor to a classifier. The next untouched period is the real test."]].map(([t, d]) => `<div class="card" style="padding:16px 20px"><div style="font-size:20px;font-weight:750">${t}</div><div style="font-size:16px;color:var(--muted);margin-top:6px;line-height:1.4">${d}</div></div>`).join("")}
+      </div>
     </div>`,
   init(el) {
     const sl = $("#st-sl", el);
@@ -1646,17 +1657,18 @@ const P_RESULTS = ({
 
 /* ===================== Next steps and Q&A ===================== */
 const FAQ = [
-  ["Why Fargate for batch and Lambda for live?", "Lambda stops a run after 15 minutes; the full load runs for days. Lambda starts per event and bills per call, which suits single filings."],
-  ["Why not SageMaker?", "The model is a small scikit-learn pipeline. An endpoint bills every hour it is up. A Lambda loads the model from S3."],
-  ["How do you avoid duplicate orders?", "client_order_id is the row key ticker@next print. Alpaca rejects a second order with the same id."],
-  ["How do you avoid look-ahead?", "Entry is the first print after accepted_at. Values use the close before the acceptance day. The walk-forward split is purged, and the holdout is scored once."],
-  ["Why a classifier?", "The return regressor never beat predicting zero on MAE, and single outlier labels drove its mean short return. The decision is binary anyway: short or not. The classifier ranks short winners, and the cutoff is chosen on the folds."],
-  ["How does a bad model stay out of production?", "The training service always saves, but only the gate moves latest.json: enough development rows, the same features, a finite holdout AP, at least one short at the cutoff. promote_model.sh promotes or rolls back by hand."],
-  ["What does it cost?", "Live path alone: cents to a few dollars a month. Batch switched on: about $1.20 a day for the NAT, plus Fargate Spot (up to 70% cheaper). November, with the full backfill: $8.52 of the $10 budget."],
-  ["Why is the NAT switchable?", "It bills about $1.08 per day with no traffic. Always on, it would cost about $32 per month, over three times the budget. Only the batch path needs it; the live Lambdas run outside the VPC."],
-  ["Why no API for the website?", "A publisher Lambda writes static JSON. CloudFront reads the private S3 bucket through OAC; a CloudFront Function checks Basic auth against a hash in a KeyValueStore."],
-  ["What about the Lambda concurrency limit?", "The quota was raised from 10 to 1,000 on 23 November. The live writer to BIR4 runs one at a time (reserved concurrency 1), so overlapping runs queue instead of writing the table at once. Only the weekly batch run writes P."],
-  ["Why one IAM role per service?", "A compromised service can do only its own job. Among task and Lambda roles, only inference and the site publisher read the Alpaca keys; training cannot place orders. On ECS the shared execution role injects secrets per task definition."],
+  ["Where is the look-ahead?", "Every row is timed by accepted_at. Values use the last close before the acceptance day. The folds and the holdout are purged on label_known_at, so no training label overlaps the period it is scored against."],
+  ["What exactly is the label?", "(exit − entry) / entry on adjusted closes. Entry: the next market print after accepted_at. Exit: the first close 30 calendar days after the entry day. A short winner is below −0.05."],
+  ["How was the cutoff chosen?", "On the development folds, never on the holdout. Cutoffs 0.30 to 0.80 in steps of 0.05; one qualifies only with 100+ shorts in every fold. The qualifier with the highest median captured return wins: 0.70."],
+  ["Can you actually short these names?", "Often not. Alpaca shorts only easy-to-borrow names; inference records a refusal as untradable and places nothing. The top of the ranking is small caps, and there is no price floor. The backtest assumes free borrow."],
+  ["Is the holdout still clean?", "It was scored once, after the parameters, the cutoff and the features were fixed. But it informed the move from a regressor to a classifier, so it is spent. The next untouched period is the real test."],
+  ["Why a classifier, not a return regressor?", "The regressor never beat a constant zero on mean absolute error, and outlier labels drove its mean short return. The decision is binary. The scores rank short winners; they are not calibrated probabilities."],
+  ["How does a bad model stay out of production?", "Training always saves; only the gate moves latest.json. Seven checks: row counts, the same feature-group version, the same feature order, a non-empty holdout, a finite holdout AP, one short at the cutoff."],
+  ["How do you avoid duplicate orders?", "client_order_id is the row key, ticker@next print. Alpaca rejects a second order with the same id, so a retry never doubles a position. A closing order uses close|&lt;row key&gt;."],
+  ["Why Fargate for batch and Lambda for live?", "Lambda stops a run after 15 minutes; the five-year load runs for days. Lambda starts per event and bills per call, which suits single filings and costs nothing on an idle minute."],
+  ["Why not SageMaker?", "The model is a small scikit-learn pipeline in one joblib file. An endpoint bills every hour it is up. A Lambda loads the model from S3 at each invocation, so a new weekly model trades at once."],
+  ["What does it cost?", "Live path alone: cents to a few dollars a month. Batch switched on: about $1.20 a day for the NAT gateway, plus Fargate Spot. November, with the full backfill: $8.52 of the $10 budget."],
+  ["Why no API for the website?", "A publisher Lambda writes static JSON. CloudFront reads the private bucket through OAC, behind a Basic-auth function. No viewer request reaches the lakehouse or the broker."],
 ];
 const S_QA = ({
   id: "questions", title: "Questions", short: "Q&A",
@@ -2089,11 +2101,11 @@ const P_REG = ({
     <g class="rv" data-s="0">${QC(290, 392, 140, "model.joblib", "store", 12.5, "doc")}${QC(440, 392, 150, "model.meta.json", "store", 12, "doc")}</g>
     ${edge({ s: 0, id: "rg-e2", d: "M590 336 H640" })}
     <g class="rv" data-s="0">
-      <rect id="rg-gate" x="642" y="258" width="250" height="236" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2.4" style="transition:stroke .4s"/>
+      <rect id="rg-gate" x="642" y="258" width="250" height="278" rx="18" fill="var(--panel)" stroke="var(--line)" stroke-width="2.4" style="transition:stroke .4s"/>
       <rect x="660" y="274" width="40" height="40" rx="10" fill="var(--k-sec)"/><g class="ig" transform="translate(668 282)">${ICON.gate}</g>
       <text x="712" y="300" style="font-size:20px;font-weight:750;fill:var(--ink)">Gate</text>
       <text id="rg-gt" x="712" y="300" dx="58" style="font-size:14px;font-weight:700;fill:var(--muted)">closed</text>
-      ${["rows", "features", "finite AP", "≥ 1 short"].map((t, k) => `<circle class="rg-ck" cx="676" cy="${344 + k * 38}" r="12" fill="var(--panel2)" stroke="var(--line)" stroke-width="2" style="transition:all .3s"/><text class="rg-ckt" x="676" y="${349 + k * 38}" text-anchor="middle" style="font-size:14px;font-weight:800;fill:#fff;opacity:0">✓</text><text x="700" y="${350 + k * 38}" style="font-size:17px;fill:var(--ink)">${t}</text>`).join("")}
+      ${["rows ≥ 50,000", "rows ≥ 80% of current", "feature-group version", "same feature order", "holdout not empty", "finite holdout AP", "≥ 1 short at the cutoff"].map((t, k) => `<circle class="rg-ck" cx="672" cy="${338 + k * 30}" r="10" fill="var(--panel2)" stroke="var(--line)" stroke-width="2" style="transition:all .3s"/><text class="rg-ckt" x="672" y="${342 + k * 30}" text-anchor="middle" style="font-size:12px;font-weight:800;fill:#fff;opacity:0">✓</text><text x="692" y="${343 + k * 30}" style="font-size:14.5px;fill:var(--ink)">${t}</text>`).join("")}
     </g>
     ${edge({ s: 0, id: "rg-e3", d: "M892 336 H940" })}
     ${node({ s: 0, id: "rg-l", x: 942, y: 300, w: 220, h: 72, k: "sec", i: "gate", t: "latest.json", sub: "one pointer", mono: true })}
@@ -2160,14 +2172,14 @@ const P_DATA = ({
     ${node({ s: 0, dl: 1, x: 40, y: 330, w: 190, h: 64, k: "ext", i: "globe", t: "Yahoo Finance", sub: "daily bars" })}
     ${node({ s: 0, dl: 2, x: 270, y: 244, w: 250, h: 64, k: "compute", i: "fargate", t: "scraper", sub: "parse XML → transactions" })}
     ${node({ s: 0, dl: 3, x: 560, y: 244, w: 280, h: 64, k: "compute", i: "fargate", t: "kafka-to-store", sub: "validate · cast · upsert" })}
-    ${node({ s: 0, dl: 3, x: 270, y: 330, w: 250, h: 64, k: "compute", i: "fargate", t: "yahoo-connect", sub: "split-adjusted prices" })}
+    ${node({ s: 0, dl: 3, x: 270, y: 330, w: 250, h: 64, k: "compute", i: "fargate", t: "yahoo-connect", sub: "adjusted + as-traded closes" })}
     <g class="rv" data-s="0" data-d="4">
       <rect x="880" y="244" width="320" height="150" rx="14" fill="var(--panel)" stroke="var(--line)"/>
       <rect x="892" y="256" width="40" height="40" rx="10" fill="var(--k-compute)"/><g class="ig" transform="translate(900 264)">${ICON.fargate}</g>
       <text x="944" y="284" style="font-size:20px;font-weight:750;fill:var(--ink)">target</text>
-      <text x="896" y="320" class="lbl" style="font-size:13.5px">join: one row per ticker @ next print</text>
-      <text x="896" y="344" class="lbl" style="font-size:13.5px">features: clusters, USD values, past labels</text>
-      <text x="896" y="368" class="lbl" style="font-size:13.5px">label: 30-day return + guards (batch only)</text>
+      <text x="896" y="320" class="lbl" style="font-size:13.5px">join: one row per ticker @ next market print</text>
+      <text x="896" y="344" class="lbl" style="font-size:13.5px">features: insider cluster, USD values, past labels</text>
+      <text x="896" y="368" class="lbl" style="font-size:13.5px">label: 30-day return + guards (training path only)</text>
     </g>
     ${node({ s: 0, dl: 5, x: 1240, y: 244, w: 320, h: 64, k: "ml", i: "model", t: "training", sub: "RT4 → models/<trained_at>/" })}
     ${node({ s: 0, dl: 5, x: 1240, y: 330, w: 280, h: 64, k: "ml", i: "lambda", t: "inference", sub: "BIR4 + latest.json" })}
@@ -2184,7 +2196,7 @@ const P_DATA = ({
       <text class="lbl" x="60" y="542" style="font-size:15px">EDGAR is the immutable raw archive;</text>
       <text class="lbl" x="60" y="564" style="font-size:15px">the XML is parsed in memory</text>
       ${QC(400, 490, 140, "BT4", "data", 15, "table")}${QC(550, 490, 140, "BI4", "data", 15, "table")}${QC(700, 490, 140, "P", "data", 15, "table")}
-      <text class="lbl" x="400" y="560" style="font-size:15px">transactions (batch · live) and prices</text>
+      <text class="lbl" x="400" y="560" style="font-size:15px">BT4, BI4: one row per transaction, batch and live · P: daily bars per ticker</text>
       ${QC(900, 490, 140, "RT4", "data", 15, "table")}${QC(1050, 490, 140, "BIR4", "data", 15, "table")}${QC(1200, 490, 150, "models/", "store", 15, "s3")}${QC(1360, 490, 180, "Athena ad hoc", "data", 14, "logs")}
       <text class="lbl" x="900" y="560" style="font-size:15px">RT4: labelled training rows · BIR4: live rows, same features, no label</text>
       <text class="lbl" x="400" y="600" style="font-size:14px">Iceberg · Parquet · schema-on-write</text>
@@ -2202,9 +2214,10 @@ const P_MODEL = ({
     <g class="rv" data-s="0">
       <rect x="50" y="236" width="470" height="150" rx="18" fill="var(--panel)" stroke="var(--line)"/>
       <text x="74" y="276" class="lbl" style="font-size:15px;font-weight:700">LABEL</text>
-      <text x="74" y="318" style="font-size:25px;font-weight:780;fill:var(--ink)">short winner =</text>
-      <text x="74" y="352" style="font-size:25px;font-weight:780;fill:var(--accent)">30-day return &lt; −5%</text>
-      <text x="74" y="376" class="lbl" style="font-size:14px">from the next market print after accepted_at</text>
+      <text x="74" y="314" style="font-size:25px;font-weight:780;fill:var(--ink)">short winner =</text>
+      <text x="74" y="346" style="font-size:25px;font-weight:780;fill:var(--accent)">30-day return &lt; −5%</text>
+      <text x="74" y="366" class="lbl" style="font-size:13.5px">entry: next 09:30 open or 16:00 close after accepted_at</text>
+      <text x="74" y="382" class="lbl" style="font-size:13.5px">exit: first close ≥ 30 calendar days later, adjusted prices</text>
     </g>
     ${edge({ s: 0, d: "M520 311 H580" })}
     ${node({ s: 0, dl: 2, x: 582, y: 270, w: 440, h: 82, k: "ml", i: "model", t: "HistGradientBoostingClassifier", sub: "Pipeline: scaling + one-hot" })}
@@ -2217,19 +2230,25 @@ const P_MODEL = ({
       <line x1="1400" y1="292" x2="1400" y2="330" stroke="var(--ink)" stroke-width="2.5"/>
       <text x="1108" y="350" class="lbl mono" style="font-size:13px">0</text><text x="1526" y="350" text-anchor="end" class="lbl mono" style="font-size:13px">1</text>
       <text x="1400" y="352" text-anchor="middle" style="font-size:18px;font-weight:780;fill:var(--accent)">0.70</text>
-      <text x="1108" y="376" class="lbl" style="font-size:14px">by the median short return · short 1 share at ≥ 0.70</text>
+      <text x="1108" y="376" class="lbl" style="font-size:14px">highest median short return on the folds · short 1 share at ≥ 0.70</text>
     </g>
     <g class="rv" data-s="0" data-d="4">
-      <text x="60" y="470" class="lbl" style="font-size:15px;font-weight:700">WALK-FORWARD VALIDATION · PURGED</text>
+      <text x="60" y="470" class="lbl" style="font-size:15px;font-weight:700">WALK-FORWARD VALIDATION · PURGED · ORDERED BY accepted_at</text>
       ${[0, 1, 2, 3].map(k => `<rect x="${60 + k * 180}" y="490" width="160" height="44" rx="10" fill="var(--k-data)" opacity="${0.45 + k * 0.15}"/><text x="${140 + k * 180}" y="518" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#fff">fold ${k + 1}</text>`).join("")}
       <rect x="780" y="490" width="240" height="44" rx="10" fill="var(--accent)"/><text x="900" y="518" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#fff">holdout · latest 20%</text>
-      <text x="60" y="570" class="lbl" style="font-size:16px">32 parameter combinations × 4 folds = 128 fits, scored on AP; one holdout score</text>
+      <text x="60" y="570" class="lbl" style="font-size:16px">32 parameter combinations × 4 folds = 128 fits, ranked on average precision; the holdout is scored once</text>
     </g>
     <g class="rv" data-s="0" data-d="5">
       ${QC(1084, 490, 466, "label guards: +300% cap · 61 rows removed", "ml", 15, "gate")}
       ${QC(1084, 540, 466, "→ the promotion gate moves latest.json", "sec", 15, "gate")}
     </g>
-    ${label({ s: 0, x: 800, y: 680, a: "middle", t: "One model.joblib: no GPU, no hosted endpoint; it loads in a Lambda or a task (D24).", cls: "big" })}`,
+    <g class="rv" data-s="1">
+      <text x="60" y="640" class="lbl" style="font-size:15px;font-weight:700">WHERE THE LOOK-AHEAD WOULD BE, AND WHAT STOPS IT</text>
+      ${[["accepted_at times everything", "SEC's acceptance stamp times every row.", "The insider's trade date is a feature, never a clock."],
+         ["purging on label_known_at", "A row trains only when its exit close falls", "before the period it is scored against starts."],
+         ["features as of acceptance", "Values use the last close before the acceptance day.", "A past label counts only after its own exit close."]].map(([t, a, b], k) => `<g transform="translate(${60 + k * 497} 660)"><rect width="470" height="86" rx="14" fill="var(--panel)" stroke="var(--line)"/><text x="18" y="30" style="font-size:17px;font-weight:750;fill:var(--accent)">${t}</text><text x="18" y="56" class="lbl" style="font-size:14px">${a}</text><text x="18" y="76" class="lbl" style="font-size:14px">${b}</text></g>`).join("")}
+    </g>
+    ${label({ s: 0, u: 0, x: 800, y: 680, a: "middle", t: "One model.joblib: no GPU, no hosted endpoint; it loads in a Lambda or a task (D24).", cls: "big" })}`,
 });
 
 const P_AVAIL = ({
@@ -2256,7 +2275,7 @@ const P_CONC = ({
       ${[[["lambda:compute", "fargate:compute", "s3:store"], "Two workload shapes, two compute models, one lakehouse.", "5 years · 1,048,560 filings · a new filing scored in about 1–2 minutes"],
          [["dollar:sec", "nat:data"], "Pay only when it works.", "live path for cents a month · NAT only while batch runs · $8.52 in the backfill month, budget $10"],
          [["shield:sec", "git:ci", "key:sec"], "Secure by construction.", "no stored keys (OIDC) · one role per service · every change tested, Trivy-scanned and approved"],
-         [["model:ml"], "A first signal, ready to be tested live.", "holdout AP 0.418 vs 0.338 base rate · 314 shorts · median +9.9% before costs"]].map(([ics, t, proof], n) => `<div class="cc-line" style="display:flex;align-items:center;gap:24px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s"><div style="display:flex;gap:8px;width:200px;flex:none">${ics.map(c => `<svg width="54" height="54" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="var(--k-${c.split(":")[1]})"/><g class="ig" transform="translate(10 10)">${ICON[c.split(":")[0]]}</g></svg>`).join("")}</div><div><div style="font-size:36px;font-weight:780;letter-spacing:-.02em;line-height:1.1">${t}</div><div style="font-size:19px;color:var(--muted);margin-top:6px">${proof}</div></div></div>`).join("")}
+         [["model:ml"], "A first signal, not a proven strategy.", "holdout AP 0.418 vs 0.338 base rate · 314 shorts · median +9.9% before borrow and costs"]].map(([ics, t, proof], n) => `<div class="cc-line" style="display:flex;align-items:center;gap:24px;opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s"><div style="display:flex;gap:8px;width:200px;flex:none">${ics.map(c => `<svg width="54" height="54" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="var(--k-${c.split(":")[1]})"/><g class="ig" transform="translate(10 10)">${ICON[c.split(":")[0]]}</g></svg>`).join("")}</div><div><div style="font-size:36px;font-weight:780;letter-spacing:-.02em;line-height:1.1">${t}</div><div style="font-size:19px;color:var(--muted);margin-top:6px">${proof}</div></div></div>`).join("")}
     </div>`,
   step(el, s, r) {
     const ls = $$(".cc-line", el);
@@ -2270,8 +2289,8 @@ const P_EDGES = ({
   id: "two-edges",
   html: () => `
     <div class="w rv" data-s="0" style="left:60px;top:236px;width:1480px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
-      ${[["model", "ml", "Selection", "a classifier trained on five years of insider sales", ["scores each new sale for a short winner: a 30-day return below −5%", "most sales are routine (taxes, diversification); it is fitted to spot the ones that come before a fall", "shorts only the top of the ranking: score ≥ 0.70"]],
-         ["bolt", "compute", "Speed", "act within minutes of accepted_at", ["matters for the 15.1% of filings accepted in market hours", "for the other 85%, the race starts at the next open", "the live path trades in-session filings at the same day's close"]]].map(([i, k, t, sub, pts]) => `
+      ${[["model", "ml", "Selection", "a classifier fitted on five years of insider sales", ["ranks each new sale by its chance of being a short winner: a 30-day return below −5%", "most sales are routine (tax withholding, diversification, 10b5-1 plans); the model is fitted to separate the ones that precede a fall", "shorts only the top of the ranking: score ≥ 0.70, a rank threshold chosen on the validation folds"]],
+         ["bolt", "compute", "Speed", "order within minutes of accepted_at", ["pays on the 15.1% of filings accepted in market hours", "for the other 85%, every trader waits for the next open", "in-session filings are shorted at the same day's close, the label's own entry price"]]].map(([i, k, t, sub, pts]) => `
         <div class="card" style="padding:28px 30px">
           <div style="display:flex;align-items:center;gap:16px"><svg width="56" height="56" viewBox="0 0 44 44"><rect width="44" height="44" rx="11" fill="var(--k-${k})"/><g class="ig" transform="translate(10 10)">${ICON[i]}</g></svg><div><div style="font-size:34px;font-weight:780;letter-spacing:-.02em">${t}</div><div style="font-size:18px;color:var(--muted)">${sub}</div></div></div>
           ${pts.map(x => `<div style="display:flex;gap:12px;align-items:baseline;margin-top:18px;font-size:21px;line-height:1.35"><span style="color:var(--accent);font-weight:800">→</span><span>${x}</span></div>`).join("")}
@@ -2279,22 +2298,22 @@ const P_EDGES = ({
     </div>`,
 });
 
-/* ===================== The deck, in the order of the submission ===================== */
+/* ===================== The deck, in the order of the report ===================== */
 section(S_COVER);
 section({
-  id: "problem", title: "Problem and requirements", short: "Problem",
-  h1: "Insiders trade. The SEC publishes. Then the market can react.",
+  id: "problem", title: "The signal and the horizon", short: "Signal",
+  h1: "An insider sells. EDGAR publishes. The clock starts at <code>accepted_at</code>.",
   parts: [{ ...P_PROBLEM }, { ...P_REQ }, { ...P_EDGES }],
   map: [[0, 1], [0, 2], [2, 0], [0, 3], [1, 0], [1, 1], [1, 2]],
   steps: [
-    { cap: "Insiders file a <strong>Form 4</strong> within 2 business days. EDGAR publishes it at <code>accepted_at</code>.",
-      notes: ["Section 2.1. Insiders are directors, officers and owners of more than 10%.", "A trader can act only after <code>accepted_at</code>, so it is the only clock for labels and features."] },
-    { cap: "The model shorts likely <strong>short winners</strong>: rows whose stock falls by more than 5% in the 30 days after entry.",
-      notes: ["The hypothesis: insider sales come before underperformance, and the market has not priced that in at publication.", "The price line is illustrative."] },
-    { cap: "Two edges: <strong>selection</strong>, a model that learns which insider sales come before a drop, and <strong>speed</strong>, acting soon after <code>accepted_at</code>.",
-      notes: ["Selection: some insiders sell for reasons that precede a fall; most sales are routine. A classifier trained on five years of dispositions ranks each new sale and shorts only scores ≥ 0.70.", "Speed: within minutes of accepted_at; it matters for the 15.1% in market hours, because for the rest the race starts at the open."] },
-    { cap: "Speed from disclosure matters for the <strong>15.1%</strong> of filings accepted in market hours. For the other 85%, the race starts at the next open.",
-      notes: ["Measured in RT4: 32,434 of 215,273 rows, Monday to Friday 09:30–16:00 ET.", "Outside market hours nobody can trade before the open, so a pre-open batch would reach the same entry price.", "The live path adds same-day-close trades for in-session filings, and one implementation for both paths."] },
+    { cap: "A director, officer or 10% owner files a <strong>Form 4</strong> within 2 business days of the trade. EDGAR publishes it at <code>accepted_at</code>.",
+      notes: ["<code>accepted_at</code> is SEC's acceptance timestamp, carried on every row as a UTC column. It is the only timestamp that times a label or a feature.", "The insider's own trade date is kept as a feature. It is never used to time anything, because it is in the past by up to 2 business days when the filing becomes public."] },
+    { cap: "The label: the return from the <strong>first tradable price after <code>accepted_at</code></strong> to the first close at least <strong>30 calendar days</strong> later. A <strong>short winner</strong> returns below −5%.",
+      notes: ["Entry is the next 09:30 open or 16:00 close after acceptance (US/Eastern). Exit is the first close on or after the entry day plus <code>DELTA_PERIOD</code> = 30 calendar days.", "Both legs use split- and dividend-adjusted prices. <code>label_known_at</code> is the exit close; nothing can use the label before that instant.", "Guards: the label is left missing when an adjusted price is not positive, or when the return exceeds <code>max_label_return</code> = +300%. 61 rows were removed by the guards.", "The price line is illustrative."] },
+    { cap: "Two sources of return: <strong>selection</strong>, a model that ranks which insider sales precede a fall, and <strong>speed</strong>, acting within minutes of <code>accepted_at</code>.",
+      notes: ["Selection: most insider sales are routine (tax withholding, diversification, 10b5-1 plans). The classifier is fitted on five years of dispositions and shorts only the top of its ranking, score ≥ 0.70.", "The outputs are ranking scores, not calibrated probabilities: with <code>class_weight=balanced</code>, 41,650 of 43,055 holdout rows score at or above 0.30. The cutoff is a rank threshold.", "Speed matters only for the 15.1% of filings accepted in market hours; for the rest, every trader waits for the next open."] },
+    { cap: "Speed from disclosure pays on the <strong>15.1%</strong> of filings accepted in market hours. For the other 85%, every trader waits for the next open.",
+      notes: ["Measured on the labelled rows: 32,434 of 215,273, Monday to Friday 09:30–16:00 ET.", "Outside market hours nobody can trade before the open, so a pre-open batch run would reach the same entry price as the live path.", "The live path therefore buys two things: in-session filings tradable at the same day's close, and one feature implementation shared with training."] },
     { cap: "Speed and correctness: <strong>R1, R4, R5, R6</strong> shape the live path, the shared feature store and the model gate.",
       notes: ["Section 2.4. The method of the report: every service answers a requirement.", "Live path for speed, one implementation and one store for correctness, keys and a gate so nothing doubles and no bad model trades."] },
     { cap: "Scale and operations: <strong>R2, R10, R3</strong> shape the batch path, its recovery and the SEC rate budget.",
@@ -2304,15 +2323,17 @@ section({
   ],
 });
 section({
-  id: "data", title: "Data and model", short: "Data",
-  h1: "An ETL pipeline, and one model behind a gate",
+  id: "data", title: "Data, label and validation", short: "Data",
+  h1: "One labelled row per tradable moment",
   parts: [{ ...P_DATA }, { ...P_MODEL }],
-  map: [[0, 0], [1, 0]],
+  map: [[0, 0], [1, 0], [1, 1]],
   steps: [
-    { cap: "An ETL pipeline into three zones; the 5 Vs shape the cloud design.",
-      notes: ["Section 3.1. Extract: the scraper parses the Form 4 XML in memory; transform: kafka-to-store casts and drops invalid rows; load: target builds the feature rows.", "Volume and veracity drive the batch path and the label guards; velocity drives the per-event live path; variety means one parser and fixed schemas."] },
-    { cap: "The model in one picture: a label, a classifier, a cutoff chosen on the folds, and a gate.",
-      notes: ["A short winner falls by more than 5% in 30 days. Purged walk-forward folds choose the parameters and the 0.70 cutoff; the holdout is scored once.", "The scores are not calibrated probabilities; the cutoff is a rank threshold. The model is one small file, so no hosted endpoint (D24)."] },
+    { cap: "Form 4 XML and daily bars become <strong>one row per ticker and next market print</strong>: everything disclosed before that price, valued at the last close before the acceptance day.",
+      notes: ["The tables: <strong>BT4</strong> and <strong>BI4</strong> hold one row per parsed transaction, batch and live. <strong>P</strong> holds daily bars. <strong>RT4</strong> holds the labelled training rows, <strong>BIR4</strong> the live rows with the same features and no label.", "The grain is a trading opportunity, not a filing. Every filing accepted between two consecutive prints lands in one row, so each entry price is traded once.", "Features: USD values of the shares sold, the shares left and the untraded holdings; counts of distinct insiders, officers and filings for that ticker in the trailing 30 days; transaction codes and insider roles as flags; filing lag; market cap, exchange and SIC; the ticker's own mean past label.", "Scale: 1,048,560 Form 4 filings from 1 January 2021 to 20 November 2026 produced 215,273 labelled rows."] },
+    { cap: "The label, the classifier and the cutoff: a <strong>30-day return below −5%</strong>, ranked by gradient boosting, shorted above a cutoff chosen on the validation folds.",
+      notes: ["Entry is the next 09:30 open or 16:00 close after acceptance; exit is the first close on or after the entry day plus 30 calendar days. Both legs use adjusted prices.", "<code>GridSearchCV</code> fits 32 parameter combinations over 4 purged walk-forward folds and selects on mean validation average precision. The cutoff grid runs 0.30 to 0.80 in steps of 0.05; a cutoff qualifies only if it takes at least 100 shorts in every fold, and the qualifying cutoff with the highest median captured return wins. That is 0.70.", "The outputs are ranking scores, not calibrated probabilities: at <code>class_weight=balanced</code>, 41,650 of 43,055 holdout rows score at or above 0.30. The cutoff is a rank threshold.", "The model is one <code>model.joblib</code>: no GPU and no hosted endpoint, so it loads in a Lambda or a task (D24)."] },
+    { cap: "Where a quant looks for look-ahead: the clock, the purging rule and the as-of join. Each is answered in code.",
+      notes: ["Clock: every row is ordered by <code>accepted_at</code>. The holdout is the latest 20% of rows by that stamp.", "Purging: the development set keeps only rows whose <code>label_known_at</code> falls before the holdout starts, and fold k trains only on rows whose label was known before block k starts. Without it, a row filed 10 days before the boundary would train on prices from inside the scored period.", "As-of joins: values use the last close strictly before the acceptance day; market cap uses the latest monthly snapshot strictly before it; the ticker's mean past label counts a label only once its exit close is strictly before this row's acceptance.", "Remaining skew, stated: the live cluster features read BI4 only, which has a shorter history than BT4. Early stopping holds out a random 10% of each fit's training rows rather than the latest 10%."] },
   ],
 });
 section({
@@ -2328,10 +2349,10 @@ section({
       notes: ["Batch: Scheduler on Saturday, six tasks in order, SQS between the first three; kafka-to-store writes BT4."] },
     { cap: "The live path: poller with DynamoDB <code>seen</code>, SQS-triggered Lambdas, <code>live-tickers</code> → Pipe → <code>live-score</code>.",
       notes: ["Live: a poll every minute of the trading day, queues between the Lambdas, then the Pipe starts live-score; kafka-to-store writes BI4."] },
-    { cap: "The Iceberg band: each path writes <strong>its own transaction table</strong>, BT4 or BI4.",
-      notes: ["One feature store on S3 with Glue; the transaction tables stay separate, so live never writes training data."] },
+    { cap: "The Iceberg band: each path writes <strong>its own transaction table</strong>. BT4 is the training set, BI4 the live one.",
+      notes: ["BT4 and BI4 hold the same columns and come from the same parser. They stay separate so a live run can never add a row to the set a model is fitted on, and so a backfill can be rebuilt without touching live state.", "RT4 carries the label and <code>label_known_at</code>; BIR4 carries the same features with no label, because a live row's 30-day return does not exist yet."] },
     { cap: "Where the paths meet: prices (P), labels (RT4) and the model.",
-      notes: ["The live target reads RT4 for past labels; live inference reads the model batch training wrote, through latest.json and the gate."] },
+      notes: ["The live target reads RT4 for past labels, under one rule shared with training: a label counts only once its exit close is strictly before this row's acceptance.", "Live inference reads the model that batch training wrote, through <code>latest.json</code> and the promotion gate."] },
     { cap: "External services: SEC EDGAR feeds both master-index and both scrapers; Yahoo both yahoo-connects; Alpaca receives the orders.",
       notes: ["SEC EDGAR is shared and rate-limited; Yahoo Finance gives prices; only inference talks to Alpaca."] },
     { cap: "Each path writes its own transaction table; both share prices (P), labels (RT4) and the model, so training and live scoring use the same features (R4).",
@@ -2398,7 +2419,7 @@ section({
     { cap: "An Iceberg table is plain S3 objects plus a catalog pointer: a commit writes new files, then swaps the pointer atomically (<strong>D10</strong>, <strong>D25</strong>).",
       notes: ["Section 5.3. Upserts and schema changes on plain S3 objects, so only storage bills while idle; rejected: RDS, S3 Tables (the fix for maintenance), Aurora Serverless v2.", "pyiceberg commits optimistically: a second writer's commit fails and redoes its upsert, so parallel writers do not speed up a load. One writer per table."] },
     { cap: "Training always saves; only the gate moves <code>latest.json</code> (<strong>D11</strong>).",
-      notes: ["The gate: at least 50,000 development rows and 80% of the current model's; the same features; a finite holdout AP; at least one short at the cutoff. It does not compare AP with the current model: each holds out a different period. The classifier replaced the regressor; it was promoted by hand (Section 6.4).", "Rejected: each run replaces the live model, or a registry service. <code>promote_model.sh</code> is also the rollback. The metadata records git SHA, scikit-learn version, feature order, row counts, holdout scores and <code>probability_cutoff</code> 0.70; inference refuses another scikit-learn version or a missing cutoff."] },
+      notes: ["Seven checks: at least 50,000 development rows; at least 80% of the current model's rows; the same feature-group version; the same feature names in the same order; a non-empty holdout; a finite holdout average precision; at least one short at the cutoff.", "The gate does not compare the new holdout AP with the current model's. Each run holds out the latest 20% of its own rows, so the two scores come from different periods and are not comparable.", "The classifier replaced the regressor; it was promoted by hand (Section 6.4). Rejected: each run replaces the live model, or a registry service. <code>promote_model.sh</code> is also the rollback.", "The metadata records git SHA, scikit-learn version, feature order, row counts, holdout scores and <code>probability_cutoff</code> 0.70; inference refuses another scikit-learn version or a missing cutoff."] },
   ],
 });
 section({
@@ -2485,25 +2506,27 @@ section({
   ],
 });
 section({
-  id: "results", title: "Results", short: "Results",
+  id: "results", title: "Results and limits", short: "Results",
   h1: "A modest, consistent signal before costs",
   parts: [{ ...P_RESULTS }],
-  map: [[0, 3]],
+  map: [[0, 3], [0, 4]],
   steps: [
-    { cap: "Holdout AP <strong>0.418</strong> against a base rate of 0.338. At 0.70: <strong>314 shorts</strong>, precision 0.60, median <strong>+9.9%</strong>, before costs.",
-      notes: ["Section 6.1. <code>ticker_history</code> reaches AP 0.404, so the ranking edge is small. Short SPY over the same windows: −1.33% per trade.", "The median short return rises with the cutoff. Caveats: before costs and borrow, a small overlapping sample, one holdout year.", "Earlier live runs verified the wiring before the classifier was promoted; no live classifier result is claimed."] },
+    { cap: "Holdout AP <strong>0.418</strong> against a base rate of 0.338. At the 0.70 cutoff: <strong>314 shorts</strong>, precision 0.60, median captured return <strong>+9.9%</strong>, before costs.",
+      notes: ["The holdout is the latest 20% of rows, 43,055 rows from 2025-10-24, scored once.", "The model beats the base rate in all 4 folds and on the holdout, and the median captured return rises with the cutoff on both. Mean +9.6% and median +9.9% agree at 0.70, so no single outlier drives it.", "Shorting SPY over the same 314 windows returns −1.33% per trade, so market beta does not explain the result.", "<code>ticker_history</code> reaches AP 0.404, so most of the ranking is per-ticker persistence.", "The live path ran end to end on real filings before the classifier was promoted. No live result of this classifier is claimed."] },
+    { cap: "The honest limits: <strong>borrow is not modelled</strong>, the top of the ranking is hard to borrow, and 314 overlapping trades in one year is a small sample.",
+      notes: ["Shortability is the binding constraint, not the score. Alpaca shorts only easy-to-borrow names; inference records a refusal as <code>untradable</code> and places nothing.", "Next, in order: score the strategy walk-forward with costs and borrow availability; measure the edge under a price or market-cap filter; then estimate borrow fees per name.", "The deliverable is infrastructure that can test the hypothesis, with a first signal worth testing further. It is not a proven trading strategy."] },
   ],
 });
 S_QA.id = "questions"; S_QA.title = "Questions"; S_QA.short = "Q&A"; S_QA.h1 = "Questions";
 S_QA.steps = [{"cap": "Click a card for the short answer.", "notes": ["≈30 s, then open questions. The cards prompt the likely ones.", "Deeper answers: docs/presentation/glossary-and-faq.md."]}];
 section({
   id: "conclusion", title: "Conclusion", short: "Conclusion",
-  h1: "A trading research platform that costs almost nothing idle",
+  h1: "A research platform that costs almost nothing idle",
   parts: [{ ...P_CONC }],
   map: [[0, 0]],
   steps: [
-    { cap: "Every AWS choice traces back to a requirement.",
-      notes: ["Four lines, each with its proof: two shapes and one lakehouse; pay only when it works; secure by construction; a first signal.", "Close with: \"The platform is the deliverable: it keeps scoring live filings, and the next untouched period is the real test.\""] },
+    { cap: "Point-in-time data, a purged validation protocol, and a gate between a saved model and a traded one.",
+      notes: ["Four lines, each with its proof: two workload shapes on one lakehouse; pay only when it works; secure by construction; a first signal.", "Close with: \"The platform is the deliverable. It keeps scoring live filings, and the next untouched period is the real test.\""] },
   ],
 });
 section(S_QA);
@@ -2513,7 +2536,7 @@ section(S_QA);
 const PACE = {
   cover: [15],
   problem: [23, 19, 36, 29, 16, 14, 13],
-  data: [42, 46],
+  data: [36, 34, 30],
   architecture: [12, 10, 10, 10, 12, 9, 5, 13],
   batch: [24, 16, 17, 11, 10, 4, 11],
   live: [38, 9, 9, 8, 8, 7, 3, 17],
@@ -2522,7 +2545,7 @@ const PACE = {
   security: [15, 6, 8, 11, 7, 5, 3],
   cost: [16, 18, 11],
   website: [33, 7, 2, 2, 2, 2, 2],
-  results: [40],
+  results: [40, 32],
   conclusion: [25],
   questions: [10],
 };

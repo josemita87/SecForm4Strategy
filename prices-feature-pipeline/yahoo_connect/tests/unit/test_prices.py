@@ -64,7 +64,7 @@ class TestResumePoints:
 
     def test_resume_starts_at_the_lookback_window_with_its_factors(self) -> None:
         point = resume_points(stored({'A': bars(STORED_DAYS, factor=0.98)}))['A']
-        assert point.start == STORED_DAYS[-REBASE_LOOKBACK_DAYS].date()
+        assert point.window_start == STORED_DAYS[-REBASE_LOOKBACK_DAYS].date()
         assert len(point.factors) == REBASE_LOOKBACK_DAYS
         assert set(point.factors.values()) == {0.98}
 
@@ -231,8 +231,8 @@ class TestRecentCloses:
     def test_a_failed_download_leaves_its_ticker_out(self) -> None:
         closes = recent_closes(FakeMarketData({'A': bars(ALL_DAYS)}), ['A', 'GONE'])
         assert {close['ticker'] for close in closes} == {'A'}
-        assert recent_closes(FakeMarketData({}), ['GONE']) == []
+        assert recent_closes(FakeMarketData({}), ['GONE']) == ()
 
     def test_the_records_are_json(self) -> None:
         closes = recent_closes(FakeMarketData({'A': bars(ALL_DAYS)}), ['A'])
-        assert json.loads(json.dumps(closes)) == closes
+        assert json.loads(json.dumps(closes)) == list(closes)

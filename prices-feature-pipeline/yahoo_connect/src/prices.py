@@ -27,11 +27,20 @@ logger = logging.getLogger(__name__)
 
 
 class Resume(NamedTuple):
-    """Where a refresh starts, the first stored day, and the adjustment factors of the stored days fetched again."""
+    """The stored days a refresh fetches again, the ticker's earliest stored day, and those days' adjustment factors."""
 
-    start: date
-    first: date
+    window_start: date
+    window_end: date
+    stored_first: date
     factors: Mapping[date, float]
+
+
+class DailyClose(NamedTuple):
+    """One ticker's final as-traded close of one day, as the live path sends it; ``date`` is ``YYYY-MM-DD``."""
+
+    ticker: str
+    date: str
+    close_as_traded: float
 
 
 class PriceBatch(NamedTuple):
@@ -70,8 +79,9 @@ def resume_points(stored: pd.DataFrame) -> dict[str, Resume]:
     firsts = by_ticker[Col.DATE].min()
     points = {}
     for ticker, days in by_ticker.tail(REBASE_LOOKBACK_DAYS).groupby(Col.TICKER, observed=True):
-        factors = dict(zip(days[Col.DATE].dt.date, days[Col.CLOSE] / days[Col.CLOSE_AS_TRADED], strict=True))
-        points[str(ticker)] = Resume(days[Col.DATE].min().date(), firsts[ticker].date(), factors)
+        dates = days[Col.DATE].dt.date
+        factors = dict(zip(dates, days[Col.CLOSE] / days[Col.CLOSE_AS_TRADED], strict=True))
+        points[str(ticker)] = Resume(dates.min(), dates.max(), firsts[ticker].date(), factors)
     return points
 
 
@@ -93,8 +103,7 @@ def rebased(bars: pd.DataFrame, resume: Mapping[str, Resume]) -> set[str]:
     """
     tickers, days = bars[Col.TICKER].astype(str), bars[Col.DATE].dt.date
     actions = (bars[Col.SPLIT] != 0) | (bars[Col.DIVIDEND] != 0)
-    last_stored = {ticker: max(point.factors) for ticker, point in resume.items()}
-    after_stored = days > tickers.map(last_stored)
+    after_stored = days > tickers.map({ticker: point.window_end for ticker, point in resume.items()})
     stored_factor = pd.Series(
         [resume[t].factors.get(d, np.nan) for t, d in zip(tickers, days, strict=True)],
         index=bars.index,
@@ -137,13 +146,13 @@ def new_prices(
     for batch in batched(tickers, batch_size, strict=False):
         resumed = {ticker: point for ticker in batch if (point := resume.get(ticker))}
         bars = market_data.price_histories(
-            batch, starts={ticker: resumed[ticker].start if ticker in resumed else start for ticker in batch}
+            batch, starts={ticker: resumed[ticker].window_start if ticker in resumed else start for ticker in batch}
         )
         fetched, reloaded = bars[Col.TICKER].astype(str), bars.iloc[:0]
         if stale := rebased(bars[fetched.isin(resumed)], resumed):
             logger.info(f'Prices rebased since last stored, reloading in full: {sorted(stale)}')
             reloaded = market_data.price_histories(
-                sorted(stale), starts={ticker: min(resumed[ticker].first, start) for ticker in stale}
+                sorted(stale), starts={ticker: min(resumed[ticker].stored_first, start) for ticker in stale}
             )
             if missing := stale - set(reloaded[Col.TICKER].astype(str)):
                 logger.warning(f'Reload returned no bars, keeping the stored ones: {sorted(missing)}')
@@ -190,7 +199,7 @@ def refresh_prices(
         )
 
 
-def recent_closes(market: MarketData, tickers: Sequence[str]) -> list[dict[str, str | float]]:
+def recent_closes(market: MarketData, tickers: Sequence[str]) -> tuple[dict[str, str | float], ...]:
     """Return the tickers' final as-traded closes of the last ``LIVE_LOOKBACK_DAYS`` days, as JSON records.
 
     Args:
@@ -198,8 +207,7 @@ def recent_closes(market: MarketData, tickers: Sequence[str]) -> list[dict[str, 
         tickers: The tickers to price.
 
     Returns:
-        One ``{ticker, date, close_as_traded}`` record per final bar, ``date`` as ``YYYY-MM-DD``; none for a ticker
-        whose download failed.
+        One ``DailyClose`` per final bar, as a JSON record; none for a ticker whose download failed.
     """
     bars = market.price_histories(
         tickers, starts=dict.fromkeys(tickers, pd.Timestamp.now(MARKET_TZ).date() - timedelta(days=LIVE_LOOKBACK_DAYS))
@@ -207,7 +215,7 @@ def recent_closes(market: MarketData, tickers: Sequence[str]) -> list[dict[str, 
     closes = bars[final(bars)]
     if missing := set(tickers) - set(closes[Col.TICKER].astype(str)):
         logger.warning(f'No final closes, so their rows are not valued: {sorted(missing)}')
-    return [
-        {Col.TICKER: str(ticker), Col.DATE: f'{day:%Y-%m-%d}', Col.CLOSE_AS_TRADED: float(close)}
+    return tuple(
+        DailyClose(str(ticker), f'{day:%Y-%m-%d}', float(close))._asdict()
         for ticker, day, close in zip(closes[Col.TICKER], closes[Col.DATE], closes[Col.CLOSE_AS_TRADED], strict=True)
-    ]
+    )

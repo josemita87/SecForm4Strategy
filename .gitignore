@@ -63,7 +63,7 @@ docs/presentation/
 # Site data the publisher writes; previews use site/fixtures
 site/data/
 
-# The project report, the course submission and their build stay local, out of the public repository
+# The project report, the written summary and their build stay local, out of the public repository
 docs/report/
 
 # Training writes its holdout simulation plot here at each run

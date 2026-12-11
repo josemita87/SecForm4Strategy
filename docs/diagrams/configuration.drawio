@@ -1,0 +1,112 @@
+<mxfile host="drawio" compressed="false">
+  <diagram name="Configuration" id="configuration">
+    <mxGraphModel grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1520" pageHeight="600" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="c0" value="Configuration: two inputs, one composition root, one adapter per backend" style="text;html=0;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontColor=#232F3E;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="8" width="1500" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="Inputs" style="rounded=0;arcSize=6;html=0;fillColor=#F2F2F2;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="50" width="380" height="530" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="Environment&#xa;.env locally, task definition on AWS&#xa;credentials, hosts, run modes, tunables&#xa;a required field without a value&#xa;fails at boot" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="340" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="spec.yaml&#xa;one beside each service&#xa;static data that changes behaviour&#xa;without a code change" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#7F7F7F;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="230" width="340" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="c4" value="FEATURE_GROUP_VERSION is injected into each feature-group catalog at load, so one template serves every version. make validate-config checks every catalog against FeatureGroupSpec." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=10;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="350" width="340" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="c5" value="Service" style="rounded=0;arcSize=6;html=0;fillColor=#FDF1E6;strokeColor=#ED7100;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="430" y="50" width="420" height="530" as="geometry"/>
+        </mxCell>
+        <mxCell id="c6" value="config.py&#xa;pydantic-settings; validated at startup&#xa;secrets stay SecretStr" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="450" y="95" width="380" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c7" value="main.py - the composition root&#xa;the only module that reads the config:&#xa;it builds each adapter and passes&#xa;the values and ports a component needs" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="450" y="195" width="380" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="c8" value="Components depend on the Protocols&#xa;in secform4strategy_clients.ports,&#xa;never on a concrete client" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#ED7100;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="450" y="315" width="380" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="c9" value="Library modules never import the config singleton. Three or more related values travel as a frozen dataclass." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=10;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="450" y="410" width="380" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="c10" value="Backend chosen by environment" style="rounded=0;arcSize=6;html=0;fillColor=#F4EDFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=12;fontStyle=1;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;spacingRight=8;" vertex="1" parent="1">
+          <mxGeometry x="880" y="50" width="620" height="530" as="geometry"/>
+        </mxCell>
+        <mxCell id="c11" value="QUEUE__BACKEND" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=1;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="900" y="95" width="190" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="c12" value="kafka&#xa;QUEUE__BROKER_ADDRESS; consumers also&#xa;need CONSUMER_GROUP and AUTO_OFFSET_RESET" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="90" width="380" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="c13" value="sqs&#xa;QUEUE__REGION" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="160" width="380" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c14" value="MODEL_STORE__BACKEND" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=1;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="900" y="235" width="190" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="c15" value="local&#xa;MODEL_STORE__PATH" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="230" width="380" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="c16" value="s3&#xa;MODEL_STORE__REGION, BUCKET, PREFIX" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="290" width="380" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="c17" value="PYICEBERG_CATALOG__&#xa;DEFAULT__TYPE" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=1;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="900" y="365" width="190" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="c18" value="sql&#xa;a SQLite catalog" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="360" width="380" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="c19" value="glue" style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#8C4FFF;fontColor=#232F3E;fontSize=11;fontStyle=0;whiteSpace=wrap;verticalAlign=middle;align=center;spacingLeft=8;spacingRight=8;spacingTop=2;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="420" width="380" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="c20" value="Path selectors, one per service, each validated at startup: OUTPUT_FEATURE_GROUP (bt4 or bi4), SOURCE_FEATURE_GROUP, RUN_MODE (training or inference). No deployment can select two paths or none." style="rounded=0;arcSize=6;html=0;fillColor=#FFFFFF;strokeColor=#BFBFBF;fontColor=#232F3E;fontSize=10;whiteSpace=wrap;verticalAlign=middle;align=left;spacingLeft=8;spacingRight=8;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="900" y="485" width="590" height="85" as="geometry"/>
+        </mxCell>
+        <mxCell id="d1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c2" target="c6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c3" target="c6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c6" target="c7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c7" target="c8">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="c7" target="c11">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.6;entryX=0;entryY=0.5;" edge="1" parent="1" source="c7" target="c14">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c8" target="c17">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d8" value="local" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c11" target="c12">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d9" value="AWS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c11" target="c13">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d10" value="local" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c14" target="c15">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d11" value="AWS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c14" target="c16">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d12" value="local" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c17" target="c18">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="d13" value="AWS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=0;endArrow=block;endFill=1;strokeWidth=1.5;strokeColor=#232F3E;fontColor=#232F3E;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="c17" target="c19">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import yaml
 from paths import COMPANIES_PATH, MARKET_CAPS_PATH, SPEC_PATH
-from pydantic import Field
+from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from schemas import Direction, RunMode
+from schemas import Direction, FeatureGroup, RunMode
 
 
 class Config(BaseSettings):
@@ -38,6 +38,12 @@ class Config(BaseSettings):
     # The path this deployment runs: training labels BT4 into RT4, inference prepares BI4 rows as BIR4
     run_mode: RunMode
     delay: int = 0
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def source_feature_group(self) -> FeatureGroup:
+        """Return the group the run reads: BT4 on the training path, BI4 on the inference one."""
+        return FeatureGroup.BT4 if self.run_mode is RunMode.TRAINING else FeatureGroup.BI4
 
     model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8')
 
