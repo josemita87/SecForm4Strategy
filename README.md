@@ -234,7 +234,7 @@ Run settings are in the env files next to each Compose file:
 - `SHUFFLE=True` publishes in random order, so a scrape stopped early is a random sample.
 - `QTY` in `inference-model.env` sets the shares shorted for each row whose probability reaches the model's cutoff.
 
-To preview the study website with sample data, run `python3 -m http.server -d site 8000` and open `http://localhost:8000/?fixtures`.
+To preview the study website with sample data, run `scripts/sync_fixtures.sh pull` to copy the fixtures from the site bucket, then `python3 -m http.server -d site 8000`, and open `http://localhost:8000/?fixtures`. The fixtures carry account and score data, so they are not committed.
 
 ### Code quality and tests
 

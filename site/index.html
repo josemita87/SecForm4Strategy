@@ -156,6 +156,106 @@
       <tbody id="pf-orders"></tbody>
     </table></div>
   </div>
+  <section class="perf" id="pf-perf" aria-labelledby="pf-perf-title" hidden>
+    <div class="page-head perf-head">
+      <div>
+        <p class="eyebrow">Model record &middot; live book</p>
+        <h2 id="pf-perf-title">What the scores have been worth</h2>
+        <p class="lede" id="pfp-lede">&mdash;</p>
+      </div>
+    </div>
+
+    <div class="perf-split" id="pfp-split">
+      <div class="card split">
+        <div class="split-k">Raw short return</div>
+        <div class="split-v" id="pfp-raw">&mdash;</div>
+        <div class="split-s">median <span id="pfp-raw-med">&mdash;</span></div>
+        <p class="split-note">What each short made on its own, the whole market move included.</p>
+      </div>
+      <div class="split-op" aria-hidden="true">&minus;</div>
+      <div class="card split">
+        <div class="split-k">Benchmark short</div>
+        <div class="split-v" id="pfp-bench">&mdash;</div>
+        <div class="split-s">median <span id="pfp-bench-med">&mdash;</span></div>
+        <p class="split-note" id="pfp-bench-note">The same short in a matched index, over the same days.</p>
+      </div>
+      <div class="split-op" aria-hidden="true">=</div>
+      <div class="card split lead">
+        <div class="split-k">Excess return</div>
+        <div class="split-v" id="pfp-excess">&mdash;</div>
+        <div class="split-s">median <span id="pfp-excess-med">&mdash;</span></div>
+        <p class="split-note">What the model added once the index move is taken out. This is the number that measures the model.</p>
+      </div>
+    </div>
+
+    <div class="kpis perf-kpis">
+      <div class="kpi"><div class="kpi-k">Shorts filled</div><div class="kpi-v" id="pfp-n">&mdash;</div><div class="kpi-s" id="pfp-n-s">&mdash;</div></div>
+      <div class="kpi"><div class="kpi-k">Made money</div><div class="kpi-v" id="pfp-winners">&mdash;</div><div class="kpi-s">shorts with a positive raw return</div></div>
+      <div class="kpi"><div class="kpi-k">Beat the benchmark</div><div class="kpi-v" id="pfp-beat">&mdash;</div><div class="kpi-s">shorts with a positive excess return</div></div>
+      <div class="kpi"><div class="kpi-k">Fill vs signal</div><div class="kpi-v" id="pfp-slip">&mdash;</div><div class="kpi-s" id="pfp-slip-s">&mdash;</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>The fills</h2><span class="muted">one share each, still open, marked at the last close</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr>
+          <th scope="col">Ticker</th><th scope="col" class="num">Score</th><th scope="col">Entry day</th><th scope="col">Print</th>
+          <th scope="col" class="num">Fill</th><th scope="col" class="num">Mark</th>
+          <th scope="col" class="num">Short return</th><th scope="col" class="num">Signal return</th><th scope="col" class="num">Fill vs signal</th>
+          <th scope="col">Benchmark</th><th scope="col" class="num">Excess</th>
+        </tr></thead>
+        <tbody id="pfp-fills"></tbody>
+      </table></div>
+      <p class="note" id="pfp-fills-note"></p>
+    </div>
+
+    <div class="card chart-card" id="pfp-sweep-card">
+      <div class="card-head"><h2>If the cutoff moved</h2><span class="muted">mean excess return of every signal at or above each cutoff</span></div>
+      <div id="pfp-sweep" class="chart tall" role="img" aria-label="Mean excess return by score cutoff, over every signal and over the fills the broker got, with the 95% interval of the first"></div>
+      <p class="note" id="pfp-sweep-note"></p>
+    </div>
+
+    <div class="card borrow-card" id="pfp-borrow-card">
+      <div class="card-head"><h2>What the broker would borrow</h2><span class="muted" id="pfp-borrow-sub">&mdash;</span></div>
+      <p class="borrow-line" id="pfp-borrow-line">&mdash;</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Outcome</th><th scope="col" class="num">Signals</th><th scope="col" class="num">Mean excess</th><th scope="col" class="num">Median excess</th></tr></thead>
+        <tbody id="pfp-borrow"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Score bands</h2><span class="muted">every scored filing in the window, not only the fills</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Score</th><th scope="col" class="num">Signals</th><th scope="col" class="num">Mean excess</th><th scope="col" class="num">Median excess</th><th scope="col">Beat the benchmark</th></tr></thead>
+        <tbody id="pfp-bands"></tbody>
+      </table></div>
+      <p class="note" id="pfp-bands-note"></p>
+    </div>
+
+    <div class="cols2">
+      <div class="card">
+        <div class="card-head"><h2>Market cap</h2><span class="muted">every scored filing in the window</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th scope="col">Band</th><th scope="col" class="num">Signals</th><th scope="col" class="num">Mean excess</th><th scope="col" class="num">Median excess</th><th scope="col" class="num">Beat</th></tr></thead>
+          <tbody id="pfp-caps"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Score against outcome</h2><span class="muted">the score ranks filings; it is not a calibrated probability</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th scope="col">Score bin</th><th scope="col" class="num">Signals</th><th scope="col" class="num">Mean score</th><th scope="col" class="num">Beat the benchmark</th></tr></thead>
+          <tbody id="pfp-calib"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>How to read these numbers</h2></div>
+      <ul class="caveats" id="pfp-caveats"></ul>
+    </div>
+  </section>
+  <p id="pfp-missing" class="empty-state" hidden>The model's live record is not published yet. It appears here once the publisher writes performance.json.</p>
 </section>
 
 <!-- Model -->

@@ -5,6 +5,11 @@ reports a failed download, network errors included, as an empty frame, so the cl
 a delisted symbol from an outage: both raise ``PermanentError``. The batch
 :meth:`MarketDataClient.price_histories` skips such a symbol; nothing is stored for it, so the
 next refresh asks for it again.
+
+:meth:`MarketDataClient.price_histories` downloads one symbol per request, which the price pipeline needs
+because it keeps each symbol's corporate actions. :meth:`MarketDataClient.daily_prints` asks for many symbols
+per request instead and returns only the adjusted open and close, for callers that mark many tickers at once
+and would exceed their time budget one request at a time.
 """
 
 import logging
@@ -28,6 +33,30 @@ def _yahoo_symbol(symbol: str) -> str:
     """
     base, dot, share_class = symbol.rpartition('.')
     return f'{base}-{share_class}' if dot and len(share_class) == 1 else symbol
+
+
+def _batch_bars(names: list[str], start: date) -> dict[str, pd.DataFrame]:
+    """Return each symbol's bars from one batched download, dropping the symbols that came back empty.
+
+    Args:
+        names: Yahoo symbol spellings to ask for in one request.
+        start: Inclusive first day to download.
+
+    Returns:
+        The bars by Yahoo symbol.
+    """
+    frame: pd.DataFrame = yf.download(
+        names, start=start, auto_adjust=True, actions=False, group_by='ticker', progress=False
+    )
+    if frame.empty:
+        logger.warning(f'No price data for any of {len(names)} symbols from {start}')
+        return {}
+    # One symbol comes back with plain columns, several with the symbol as the first column level
+    named: dict[str, pd.DataFrame] = (
+        {names[0]: frame} if len(names) == 1 else {name: pd.DataFrame(frame[name]) for name in names if name in frame}
+    )
+    dropped = {name: bars.dropna(how='all') for name, bars in named.items()}
+    return {name: bars for name, bars in dropped.items() if not bars.empty}
 
 
 class MarketDataClient:
@@ -73,6 +102,49 @@ class MarketDataClient:
                 'dividend': bars['Dividends'],
             }
         ).reset_index(drop=True)
+
+    def daily_prints(self, symbols: Iterable[str], start: date, batch: int = 150) -> pd.DataFrame:
+        """Return the adjusted daily open and close of many symbols from ``start``, in batched requests.
+
+        Both prices are adjusted for later splits and dividends, so returns between any two days are
+        comparable. A symbol yfinance returns nothing for is left out, the way ``price_histories`` leaves it
+        out; no error is raised, and the result simply has no row for it.
+
+        Args:
+            symbols: Ticker symbols, with any share class after a dot (``BRK.B``).
+            start: Inclusive first day to download.
+            batch: Symbols asked for per request; yfinance sends one HTTP request per batch.
+
+        Returns:
+            A DataFrame with ``date``, ``ticker``, ``open`` and ``close`` columns, sorted by ticker then date.
+        """
+        requested = {_yahoo_symbol(symbol): symbol for symbol in symbols}
+        batches = [list(requested)[index : index + batch] for index in range(0, len(requested), batch)]
+        frames = [
+            pd.DataFrame(
+                {
+                    'date': bars.index,
+                    'ticker': requested[name],
+                    'open': bars['Open'].to_numpy(),
+                    'close': bars['Close'].to_numpy(),
+                }
+            )
+            for names in batches
+            for name, bars in _batch_bars(names, start).items()
+        ]
+        if not frames:
+            logger.warning(f'No daily prints downloaded for any of {len(requested)} symbols')
+        return (
+            (
+                pd.concat(frames, ignore_index=True)
+                if frames
+                else pd.DataFrame(columns=['date', 'ticker', 'open', 'close'])
+            )
+            .astype({'open': 'float32', 'close': 'float32'})
+            .assign(date=lambda df: pd.to_datetime(df['date']))
+            .dropna(subset=['open', 'close'])
+            .sort_values(['ticker', 'date'], ignore_index=True)
+        )
 
     def price_histories(self, symbols: Iterable[str], starts: Mapping[str, date] | None = None) -> pd.DataFrame:
         """Return concatenated daily history (``daily_bars``) for many symbols, tagged by ticker.

@@ -1,10 +1,14 @@
 """Application configuration: environment variables, SSM parameters for the Alpaca keys, and the YAML spec."""
 
+from __future__ import annotations
+
+import itertools
+from decimal import Decimal
 from typing import Literal
 
 import yaml
 from paths import SPEC_PATH
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import SettingsConfigDict
 from secform4strategy_clients.aws.ssm_settings import SsmSettings
 
@@ -57,6 +61,84 @@ class ExploreWindow(BaseModel):
         return minutes
 
 
+class CutoffRange(BaseModel):
+    """The candidate cutoffs the sweep tries: from ``start`` up to ``stop``, in steps of ``step``."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+    start: float = Field(gt=0, lt=1)
+    stop: float = Field(gt=0, le=1)
+    step: float = Field(gt=0, le=0.1)
+
+    @model_validator(mode='after')
+    def _ascends(self) -> CutoffRange:
+        """Reject a range that does not ascend, which would sweep no cutoff and publish no chart.
+
+        Returns:
+            The range.
+
+        Raises:
+            ValueError: If ``stop`` is not above ``start``.
+        """
+        if self.stop <= self.start:
+            raise ValueError(f'stop must be above start, got {self.start} to {self.stop}')
+        return self
+
+    def values(self) -> tuple[float, ...]:
+        """Return the cutoffs, ``stop`` included, rounded to the step's precision so each is written as typed.
+
+        Returns:
+            The cutoffs, ascending.
+        """
+        places = max(0, -int(Decimal(str(self.step)).as_tuple().exponent))
+        count = round((self.stop - self.start) / self.step)
+        return tuple(round(self.start + index * self.step, places) for index in range(count + 1))
+
+
+class CapBandConfig(BaseModel):
+    """One market-capitalisation band: its label and its exclusive upper bound in dollars."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+    label: str
+    high: float = Field(gt=0)
+
+
+class PerformanceWindow(BaseModel):
+    """The live performance report: its window, its rebuild interval, its benchmarks and its bands."""
+
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+    days: int = Field(gt=0, le=365)
+    every_minutes: int = Field(gt=0, le=60)
+    orders_limit: int = Field(gt=0, le=500)
+    resamples: int = Field(gt=0, le=100_000)
+    random_state: int
+    default_benchmark: str
+    benchmarks: dict[str, str]
+    bands: tuple[float, ...] = Field(min_length=2)
+    cutoffs: CutoffRange
+    caps: tuple[CapBandConfig, ...] = Field(min_length=1)
+
+    @field_validator('bands')
+    @classmethod
+    def _ascending(cls, edges: tuple[float, ...]) -> tuple[float, ...]:
+        """Reject band edges that do not ascend, which would make a band empty or overlap its neighbour.
+
+        Args:
+            edges: The configured edges.
+
+        Returns:
+            The edges.
+
+        Raises:
+            ValueError: If any edge is not above the one before it.
+        """
+        if any(high <= low for low, high in itertools.pairwise(edges)):
+            raise ValueError(f'bands must ascend, got {edges}')
+        return edges
+
+
 class Spec(BaseModel):
     """The static part of ``spec.yaml``; ``feature_groups`` is validated by ``load_feature_group_catalog``."""
 
@@ -66,6 +148,7 @@ class Spec(BaseModel):
     live_runs: int = Field(gt=0, le=1000)
     importance: Importance
     explore: ExploreWindow
+    performance: PerformanceWindow
     orders_limit: int = Field(gt=0, le=500)
     equity_period: str
     equity_timeframe: str

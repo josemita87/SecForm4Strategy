@@ -17,25 +17,30 @@ logger = logging.getLogger(__name__)
 Outcome = Literal['written', 'current', 'failed']
 
 
-def due(mode: Mode, now: datetime, explore_published: bool, explore_every_minutes: int) -> tuple[Section, ...]:
+def due(
+    mode: Mode, now: datetime, published: Mapping[Section, bool], every_minutes: Mapping[Section, int]
+) -> tuple[Section, ...]:
     """Return the sections an invocation publishes.
 
-    ``live`` follows a live-score run and publishes live.json only. ``all`` runs every 30 minutes and publishes every
-    section; explore.json only on its interval, or when it was never published.
+    ``live`` follows a live-score run and publishes live.json only. ``all`` runs every 30 minutes and publishes
+    every section; a section in ``every_minutes`` only on its own interval, or when it was never published.
 
     Args:
         mode: The invocation's mode.
         now: The invocation time.
-        explore_published: Whether explore.json exists.
-        explore_every_minutes: The interval of explore.json, in minutes.
+        published: Whether each interval section's file exists.
+        every_minutes: The interval of each section that has one, in minutes.
 
     Returns:
         The sections to publish.
     """
     if mode is Mode.LIVE:
         return (Section.LIVE,)
-    explore = not explore_published or now.minute % explore_every_minutes == 0
-    return tuple(section for section in Section if section is not Section.EXPLORE or explore)
+    return tuple(
+        section
+        for section in Section
+        if section not in every_minutes or not published.get(section, False) or now.minute % every_minutes[section] == 0
+    )
 
 
 def publish(builders: Mapping[Section, Callable[[], BaseModel | None]], site: Site) -> dict[Section, Outcome]:

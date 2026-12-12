@@ -60,8 +60,10 @@ tfplan
 # Internal presentation pack and its PDF
 docs/presentation/
 
-# Site data the publisher writes; previews use site/fixtures
+# Site data the publisher writes, and the fixture snapshots previews read: both hold the live account and
+# the live scores, so both are pulled from the site bucket instead (scripts/sync_fixtures.sh)
 site/data/
+site/fixtures/
 
 # The project report, the written summary and their build stay local, out of the public repository
 docs/report/

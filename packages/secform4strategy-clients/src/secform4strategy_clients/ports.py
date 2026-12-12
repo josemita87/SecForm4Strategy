@@ -268,6 +268,10 @@ class MarketData(Protocol):
         """Return daily bars (``date``, adjusted ``open``/``close``, ``close_as_traded``, ``split``, ``dividend``)."""
         ...
 
+    def daily_prints(self, symbols: Iterable[str], start: date, batch: int = 150) -> pd.DataFrame:
+        """Return many symbols' adjusted daily ``open`` and ``close`` from ``start``, by ``date`` and ``ticker``."""
+        ...
+
 
 class HttpResponse(Protocol):
     """The slice of an HTTP response that callers read."""

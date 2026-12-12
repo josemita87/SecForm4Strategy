@@ -7,11 +7,12 @@ This module is the composition root: it reads the config and builds every adapte
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import cache, partial
 from typing import TYPE_CHECKING, Any
 
 import operations
+import performance
 import research
 from config import config
 from paths import SPEC_PATH
@@ -131,22 +132,39 @@ def builders(now: datetime) -> dict[Section, Callable[[], BaseModel | None]]:
         Section.EXPLORE: partial(
             research.build_explore, now, research.ExploreSpec(spec.explore.days, spec.explore.limit), recent
         ),
+        Section.PERFORMANCE: partial(
+            performance.build_performance,
+            now,
+            performance.PerformanceSpec(
+                spec.performance.days,
+                spec.performance.cutoffs.values(),
+                spec.performance.bands,
+                tuple(performance.CapBandSpec(band.label, band.high) for band in spec.performance.caps),
+                spec.performance.benchmarks,
+                spec.performance.default_benchmark,
+                spec.performance.resamples,
+                spec.performance.random_state,
+            ),
+            recent,
+            market,
+            partial(account.orders, spec.performance.orders_limit, now - timedelta(days=spec.performance.days)),
+        ),
     }
 
 
-def published(name: str) -> bool:
-    """Return whether a data file exists; a failed read counts as missing, so it affects only that file's section.
+def published(section: Section) -> bool:
+    """Return whether a section's data file exists; a failed read counts as missing, so it affects only that file.
 
     Args:
-        name: The data file, such as ``explore.json``.
+        section: The section, such as ``explore``.
 
     Returns:
         Whether the file exists.
     """
     try:
-        return site.read(name) is not None
+        return site.read(file_name(section)) is not None
     except PermanentError, RetryableError:
-        logger.exception(f'Could not check {name}; publishing it as missing')
+        logger.exception(f'Could not check {file_name(section)}; publishing it as missing')
         return False
 
 
@@ -162,11 +180,15 @@ def handle(event: Mapping[str, Any], _context: object) -> dict[Section, Outcome]
     """
     now = datetime.now(UTC)
     mode = Mode(event.get('mode', Mode.ALL))
+    intervals = {
+        Section.EXPLORE: config.spec.explore.every_minutes,
+        Section.PERFORMANCE: config.spec.performance.every_minutes,
+    }
     sections = due(
         mode,
         now,
-        mode is Mode.LIVE or published(file_name(Section.EXPLORE)),
-        config.spec.explore.every_minutes,
+        {} if mode is Mode.LIVE else {section: published(section) for section in intervals},
+        intervals,
     )
     bound = builders(now)
     return publish({section: bound[section] for section in sections}, site)

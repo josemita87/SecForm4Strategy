@@ -283,6 +283,31 @@ main { display: block; }
 .chart.tall { height: 420px; }
 .chart-fallback { color: var(--muted); padding: 40px; text-align: center; }
 
+/* ---------- portfolio: the model's live record ---------- */
+.perf { margin-top: 34px; border-top: 1px solid var(--line); padding-top: 26px; }
+.perf-head { align-items: flex-start; margin-bottom: 18px; }
+.perf-head h2 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 750; }
+.perf-head .lede { font-size: 15.5px; }
+.perf-split { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; margin-bottom: 18px; }
+.split { margin: 0; display: flex; flex-direction: column; }
+.split-k { font-size: 13px; color: var(--faint); font-weight: 600; }
+.split-v { font-size: 34px; font-weight: 750; letter-spacing: -.02em; margin: 4px 0 2px; }
+.split-s { font-size: 13px; color: var(--muted); }
+.split-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.split.lead { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.split.lead .split-k { color: var(--accent); }
+.split.lead .split-v { font-size: 40px; }
+.split-op { display: grid; place-items: center; font-size: 26px; font-weight: 600; color: var(--faint); }
+.perf-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.borrow-card { border-left: 3px solid var(--warn); }
+.borrow-line { margin: 0 0 14px; max-width: 900px; font-size: 16.5px; font-weight: 600; line-height: 1.45; }
+.bar { display: inline-flex; align-items: center; gap: 9px; }
+.bar i { display: block; flex: none; width: 84px; height: 6px; border-radius: 999px; background: var(--panel2); }
+.bar i b { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.caveats { display: grid; gap: 6px; max-width: 900px; margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.caveats b { color: var(--ink); font-weight: 600; }
+@media (max-width: 1100px) { .perf-split { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- model ---------- */
 .callout { border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 14px 14px 0; padding: 14px 18px; margin-bottom: 18px; max-width: 1100px; }
 .callout p { margin: 0; }

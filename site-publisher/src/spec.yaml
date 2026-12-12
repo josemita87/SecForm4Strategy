@@ -1,6 +1,7 @@
 # Service spec (format: docs/configuration.md)
 
-# Feature-group catalog: rt4 for the model report, bt4 (batch) and bi4 (live) for the recent sales
+# Feature-group catalog: rt4 for the model report, bt4 (batch) and bi4 (live) for the recent sales,
+# predictions and bir4 for the live performance report
 feature_groups:
   rt4:
     primary_key: [key]
@@ -11,6 +12,12 @@ feature_groups:
   bi4:
     primary_key: [key]
     event_time: accepted_at
+  bir4:
+    primary_key: [key]
+    event_time: accepted_at
+  predictions:
+    primary_key: [key]
+    event_time: scored_at
 
 # Live-path Lambdas reported in health.json, named <name_prefix>-live-<function>
 live_functions: [master-index, scraper, kafka-to-store, yahoo-connect, target, inference, close-positions]
@@ -27,6 +34,26 @@ explore:
   days: 7
   limit: 25
   every_minutes: 15
+# Live performance: the rolling window, the rebuild interval, the benchmark per sector, and the bands
+performance:
+  days: 30
+  every_minutes: 30
+  # Orders read for the book: the window's own, not the portfolio table's newest 100
+  orders_limit: 500
+  resamples: 4000
+  random_state: 42
+  # Biotechnology dominates the shorts, so its signals are measured against a biotech index, not a broad one
+  default_benchmark: IWM
+  benchmarks:
+    Biotechnology: XBI
+  bands: [0.0, 0.4, 0.5, 0.55, 0.6, 0.65, 1.01]
+  cutoffs: {start: 0.58, stop: 0.75, step: 0.01}
+  caps:
+    - {label: under $50M, high: 50000000}
+    - {label: $50M to $300M, high: 300000000}
+    - {label: $300M to $2B, high: 2000000000}
+    - {label: over $2B, high: 1.0e+15}
+
 # Alpaca: orders listed, and the equity history's period and resolution
 orders_limit: 100
 equity_period: 1M
