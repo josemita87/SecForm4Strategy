@@ -14,6 +14,8 @@ class FeatureGroup(str, Enum):
     RT4 = 'rt4'
     BT4 = 'bt4'
     BI4 = 'bi4'
+    BIR4 = 'bir4'
+    PREDICTIONS = 'predictions'
 
 
 class Col(StrEnum):
@@ -41,6 +43,28 @@ class Col(StrEnum):
     INSIDERS = 'insiders'
     FIRST_ACCEPTED_AT = 'first_accepted_at'
     LAST_ACCEPTED_AT = 'last_accepted_at'
+    ROW_KEY = 'row_key'
+    SOURCE = 'source'
+    SCORED_AT = 'scored_at'
+    SHORTED = 'shorted'
+    ORDER_OUTCOME = 'order_outcome'
+    CLIENT_ORDER_ID = 'client_order_id'
+    PROBABILITY_CUTOFF = 'probability_cutoff'
+    NEXT_PRINT = 'next_print'
+    MARKET_CAP = 'market_cap'
+    SIC_GROUP = 'sic_group'
+    OPEN = 'open'
+    ENTRY = 'entry'
+    MARK = 'mark'
+    SHORT_RETURN = 'short_return'
+    BENCHMARK = 'benchmark'
+    BENCHMARK_RETURN = 'benchmark_return'
+    EXCESS = 'excess'
+    PRINT_FIELD = 'print_field'
+    ENTRY_DAY = 'entry_day'
+    PRINT_ENTRY = 'print_entry'
+    MARK_DAY = 'mark_day'
+    SIGNAL_RETURN = 'signal_return'
 
 
 class Skip(StrEnum):
@@ -69,6 +93,7 @@ class Section(StrEnum):
     PORTFOLIO = 'portfolio'
     MODEL = 'model'
     EXPLORE = 'explore'
+    PERFORMANCE = 'performance'
 
 
 def file_name(section: Section) -> str:
@@ -88,6 +113,21 @@ class Mode(StrEnum):
 
     ALL = 'all'
     LIVE = 'live'
+
+
+#: The ``source`` of a prediction made by the live path, as inference records it.
+LIVE_SOURCE = 'live'
+#: Order outcomes that put a short on the book; the rest never reached a position.
+PLACED_OUTCOMES = (OrderOutcome.SUBMITTED, OrderOutcome.PLACED_BEFORE)
+#: Order outcomes that mean the broker would not short the symbol.
+UNBORROWABLE_OUTCOMES = (OrderOutcome.UNTRADABLE, OrderOutcome.REJECTED)
+
+
+class PrintField(StrEnum):
+    """Which price of its day a filing's next print is: the 09:30 open or the 16:00 close."""
+
+    OPEN = 'open'
+    CLOSE = 'close'
 
 
 #: Acquired-disposed code of a sale.
@@ -406,3 +446,119 @@ class Explore(DataFile):
 
     largest_sales_7d: tuple[Sale, ...]
     clusters_7d: tuple[Cluster, ...]
+
+
+# performance.json
+class Fill(Record):
+    """One short the broker filled, against the score that asked for it."""
+
+    ticker: str
+    row_key: str
+    probability: float
+    entry_day: date
+    print_field: PrintField
+    entry: float
+    print_entry: float
+    mark: float
+    short_return: float
+    signal_return: float
+    benchmark: str
+    benchmark_return: float
+    excess: float
+    market_cap: float | None
+    sic_group: str | None
+
+
+class Aggregate(Record):
+    """How a set of shorts did: equal-weighted, before and after its benchmark."""
+
+    n: int
+    mean_return: float | None
+    median_return: float | None
+    mean_excess: float | None
+    median_excess: float | None
+    winners: int
+    beat_benchmark: int
+
+
+class ScoreBand(Record):
+    """Every scored row in one probability band, marked against its benchmark."""
+
+    low: float
+    high: float
+    n: int
+    mean_excess: float | None
+    median_excess: float | None
+    win_rate: float | None
+
+
+class CutoffPoint(Record):
+    """What a cutoff would have shorted, over every scored row and over the borrowable ones alone."""
+
+    cutoff: float
+    n: int
+    mean_excess: float | None
+    median_excess: float | None
+    win_rate: float | None
+    ci_low: float | None
+    ci_high: float | None
+    borrowable_n: int
+    borrowable_mean_excess: float | None
+
+
+class BorrowSplit(Record):
+    """Signals at or above the live cutoff, split by what the broker did with them."""
+
+    outcome: str
+    n: int
+    mean_excess: float | None
+    median_excess: float | None
+
+
+class CapBand(Record):
+    """Every scored row in one market-capitalisation band."""
+
+    label: str
+    n: int
+    mean_excess: float | None
+    median_excess: float | None
+    win_rate: float | None
+
+
+class CalibrationBin(Record):
+    """One tenth of probability: what the model said against what happened."""
+
+    bin: float
+    n: int
+    mean_probability: float
+    win_rate: float
+
+
+class Coverage(Record):
+    """How much of the window the report could price, and the day everything is marked at.
+
+    The report is not built at all when no price could be downloaded, so there is always a day.
+    ``marked_earlier`` counts the signals whose own last bar predates it, because the ticker stopped trading.
+    """
+
+    scored: int
+    priced: int
+    tickers: int
+    marked_on: date
+    marked_earlier: int
+    window_days: int
+    since: UtcTime
+
+
+class Performance(DataFile):
+    """performance.json."""
+
+    coverage: Coverage
+    probability_cutoff: float | None
+    book: Aggregate
+    fills: tuple[Fill, ...]
+    bands: tuple[ScoreBand, ...]
+    sweep: tuple[CutoffPoint, ...]
+    borrow: tuple[BorrowSplit, ...]
+    caps: tuple[CapBand, ...]
+    calibration: tuple[CalibrationBin, ...]

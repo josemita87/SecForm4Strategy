@@ -32,19 +32,32 @@ def fails() -> RunCounts:
     raise RuntimeError('source down')
 
 
+#: The interval sections, as the handler configures them from spec.yaml.
+EVERY_MINUTES = {Section.EXPLORE: 15, Section.PERFORMANCE: 30}
+#: Both interval files already exist, so neither publishes off its interval.
+PUBLISHED = {Section.EXPLORE: True, Section.PERFORMANCE: True}
+
+
 class TestDue:
-    """live publishes live.json; all publishes everything, explore.json every 15 minutes or when absent."""
+    """live publishes live.json; all publishes everything, an interval section on its interval or when absent."""
 
     def test_live_mode(self) -> None:
-        assert due(Mode.LIVE, at_minute(15), False, 15) == (Section.LIVE,)
+        assert due(Mode.LIVE, at_minute(15), PUBLISHED, EVERY_MINUTES) == (Section.LIVE,)
 
-    def test_all_mode_off_the_interval_skips_explore(self) -> None:
-        assert Section.EXPLORE not in due(Mode.ALL, at_minute(7), True, 15)
-        assert set(due(Mode.ALL, at_minute(7), True, 15)) == set(Section) - {Section.EXPLORE}
+    def test_a_section_without_an_interval_always_publishes(self) -> None:
+        assert set(due(Mode.ALL, at_minute(7), PUBLISHED, EVERY_MINUTES)) == set(Section) - set(EVERY_MINUTES)
 
-    @pytest.mark.parametrize(('minute', 'published'), [(0, True), (45, True), (7, False)])
-    def test_all_mode_includes_explore(self, minute: int, published: bool) -> None:
-        assert Section.EXPLORE in due(Mode.ALL, at_minute(minute), published, 15)
+    @pytest.mark.parametrize(('section', 'minute'), [(Section.EXPLORE, 45), (Section.PERFORMANCE, 30)])
+    def test_an_interval_section_publishes_on_its_interval(self, section: Section, minute: int) -> None:
+        assert section in due(Mode.ALL, at_minute(minute), PUBLISHED, EVERY_MINUTES)
+
+    @pytest.mark.parametrize(('section', 'minute'), [(Section.EXPLORE, 7), (Section.PERFORMANCE, 15)])
+    def test_an_interval_section_is_skipped_off_its_interval(self, section: Section, minute: int) -> None:
+        assert section not in due(Mode.ALL, at_minute(minute), PUBLISHED, EVERY_MINUTES)
+
+    @pytest.mark.parametrize('published', [{Section.EXPLORE: False}, {}])
+    def test_a_missing_file_publishes_off_the_interval(self, published: dict[Section, bool]) -> None:
+        assert Section.EXPLORE in due(Mode.ALL, at_minute(7), published, EVERY_MINUTES)
 
 
 class TestPublish:

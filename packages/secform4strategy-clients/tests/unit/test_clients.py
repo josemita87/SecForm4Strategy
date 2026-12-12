@@ -648,6 +648,92 @@ def test_market_data_price_histories_empty_when_all_fail(monkeypatch):
     assert out.empty
 
 
+#: Two days of adjusted bars, as a batched download returns them per symbol.
+_PRINT_DAYS = pd.to_datetime(['2024-01-02', '2024-01-03'])
+
+
+def _prints(opens, closes):
+    return pd.DataFrame({'Open': opens, 'Close': closes}, index=_PRINT_DAYS)
+
+
+def _install_batched_yf(monkeypatch, bars):
+    """Replace yfinance with a batched download: one symbol comes back flat, several keyed by symbol."""
+    calls = []
+
+    def _download(symbols, **kwargs):
+        calls.append((list(symbols), kwargs))
+        known = {name: bars[name] for name in symbols if name in bars}
+        if not known:
+            return pd.DataFrame()
+        return known[symbols[0]] if len(symbols) == 1 else pd.concat(known, axis=1)
+
+    fake = types.ModuleType('yfinance')
+    fake.download = _download
+    monkeypatch.setitem(sys.modules, 'yfinance', fake)
+    return calls
+
+
+def test_market_data_daily_prints_reads_one_symbol_s_flat_columns(monkeypatch):
+    """A single symbol's response has plain columns, and its share class goes out dashed and comes back dotted."""
+    calls = _install_batched_yf(monkeypatch, {'BRK-B': _prints([100.0, 101.0], [102.0, 103.0])})
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
+
+    out = MarketDataClient().daily_prints(['BRK.B'], date(2024, 1, 1))
+
+    names, kwargs = calls[0]
+    assert names == ['BRK-B']
+    assert kwargs == {
+        'start': date(2024, 1, 1),
+        'auto_adjust': True,
+        'actions': False,
+        'group_by': 'ticker',
+        'progress': False,
+    }
+    assert list(out.columns) == ['date', 'ticker', 'open', 'close']
+    assert set(out['ticker']) == {'BRK.B'}
+    assert out['open'].tolist() == [100.0, 101.0]
+    assert out['close'].dtype == 'float32'
+
+
+def test_market_data_daily_prints_keys_many_symbols_and_drops_the_empty_ones(monkeypatch):
+    """Several symbols come back under a first column level; one without bars is left out, not raised."""
+    bars = {
+        'AAPL': _prints([10.0, 11.0], [10.5, 11.5]),
+        'MSFT': _prints([20.0, 21.0], [20.5, 21.5]),
+        'GONE': _prints([float('nan')] * 2, [float('nan')] * 2),
+    }
+    _install_batched_yf(monkeypatch, bars)
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
+
+    out = MarketDataClient().daily_prints(['MSFT', 'AAPL', 'GONE', 'MISSING'], date(2024, 1, 1))
+
+    # Sorted by ticker then date, with the symbols that returned nothing simply absent
+    assert out['ticker'].tolist() == ['AAPL', 'AAPL', 'MSFT', 'MSFT']
+    assert out['date'].tolist() == list(_PRINT_DAYS) * 2
+    assert out['close'].tolist() == [10.5, 11.5, 20.5, 21.5]
+
+
+def test_market_data_daily_prints_is_empty_when_nothing_downloads(monkeypatch):
+    _install_batched_yf(monkeypatch, {})
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
+
+    out = MarketDataClient().daily_prints(['AAA', 'BBB'], date(2024, 1, 1))
+    assert list(out.columns) == ['date', 'ticker', 'open', 'close']
+    assert out.empty
+
+
+def test_market_data_daily_prints_batches_a_partial_last_request(monkeypatch):
+    """Five symbols at two per request are three requests, the last one short."""
+    names = ['AAA', 'BBB', 'CCC', 'DDD', 'EEE']
+    calls = _install_batched_yf(monkeypatch, {name: _prints([1.0, 2.0], [1.5, 2.5]) for name in names})
+    MarketDataClient = _fresh(monkeypatch, 'vendors.yfinance').MarketDataClient
+
+    out = MarketDataClient().daily_prints(names, date(2024, 1, 1), batch=2)
+
+    assert [sent for sent, _ in calls] == [['AAA', 'BBB'], ['CCC', 'DDD'], ['EEE']]
+    assert sorted(set(out['ticker'])) == names
+
+
 # --- load_feature_group_catalog ---
 def test_load_feature_group_catalog_injects_version_and_defaults_name(tmp_path):
     from secform4strategy_clients.store.feature_groups import FeatureGroupSpec, load_feature_group_catalog
